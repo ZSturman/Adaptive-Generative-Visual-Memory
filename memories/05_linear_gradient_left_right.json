@@ -1,0 +1,74 @@
+{
+  "schema_version": 1,
+  "frame": {
+    "convention": "centered_unit_y_down",
+    "extent": [
+      [
+        -1.0,
+        1.0
+      ],
+      [
+        -1.0,
+        1.0
+      ]
+    ]
+  },
+  "root_id": "ndc6ac64d",
+  "nodes": {
+    "ndc6ac64d": {
+      "id": "ndc6ac64d",
+      "type": "linear_gradient",
+      "params": {
+        "c0": [
+          0.5372549019607832,
+          0.48843954248365923,
+          0.5079656862745088
+        ],
+        "cx": [
+          0.40238485844690536,
+          0.25531645973636324,
+          -0.19664485653186928
+        ],
+        "cy": [
+          1.497112454530818e-16,
+          1.323805223858641e-16,
+          -4.4074688771327287e-17
+        ]
+      },
+      "children": [],
+      "frame_transform": null,
+      "interpretations": [],
+      "evidence": [],
+      "complexity": 4,
+      "fit": {
+        "mse": 1.3326933229108877e-06
+      }
+    }
+  },
+  "metrics": {
+    "mse": 1.3127758338178519e-06,
+    "psnr": 58.81809426574216,
+    "complexity_total": 4,
+    "node_count": 1,
+    "shared_nodes": 0,
+    "source_size": [
+      512,
+      512
+    ],
+    "share": {
+      "groups": 0,
+      "merges": 0,
+      "complexity_saved": 0
+    },
+    "source": "05_linear_gradient_left_right.png"
+  },
+  "history": [
+    {
+      "op": "encode",
+      "ts": 1777515766.828256,
+      "source": "05_linear_gradient_left_right.png",
+      "mse": 1.3127758338178519e-06,
+      "complexity": 4
+    }
+  ]
+}

@@ -1,0 +1,98 @@
+{
+  "schema_version": 1,
+  "frame": {
+    "convention": "centered_unit_y_down",
+    "extent": [
+      [
+        -1.0,
+        1.0
+      ],
+      [
+        -1.0,
+        1.0
+      ]
+    ]
+  },
+  "root_id": "ne1ccd000",
+  "nodes": {
+    "n56e04af2": {
+      "id": "n56e04af2",
+      "type": "constant_color",
+      "params": {
+        "rgb": [
+          0.2761437908496565,
+          0.3528594771241574,
+          0.9003267973856838
+        ]
+      },
+      "children": [],
+      "frame_transform": null,
+      "interpretations": [],
+      "evidence": [],
+      "complexity": 1,
+      "fit": {}
+    },
+    "n2b863295": {
+      "id": "n2b863295",
+      "type": "constant_color",
+      "params": {
+        "rgb": [
+          0.9199346405229254,
+          0.31380718954248604,
+          0.2761437908496565
+        ]
+      },
+      "children": [],
+      "frame_transform": null,
+      "interpretations": [],
+      "evidence": [],
+      "complexity": 1,
+      "fit": {}
+    },
+    "ne1ccd000": {
+      "id": "ne1ccd000",
+      "type": "axis_threshold",
+      "params": {
+        "axis": "x",
+        "t": -1.1102230246251565e-16
+      },
+      "children": [
+        "n56e04af2",
+        "n2b863295"
+      ],
+      "frame_transform": null,
+      "interpretations": [],
+      "evidence": [],
+      "complexity": 2,
+      "fit": {
+        "mse": 8.37618544149686e-05
+      }
+    }
+  },
+  "metrics": {
+    "mse": 1.7821671151333915e-06,
+    "psnr": 57.490515742736896,
+    "complexity_total": 4,
+    "node_count": 3,
+    "shared_nodes": 0,
+    "source_size": [
+      512,
+      512
+    ],
+    "share": {
+      "groups": 0,
+      "merges": 0,
+      "complexity_saved": 0
+    },
+    "source": "02_vertical_split_red_blue.png"
+  },
+  "history": [
+    {
+      "op": "encode",
+      "ts": 1777515739.9161081,
+      "source": "02_vertical_split_red_blue.png",
+      "mse": 1.7821671151333915e-06,
+      "complexity": 4
+    }
+  ]
+}

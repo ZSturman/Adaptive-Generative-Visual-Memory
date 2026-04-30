@@ -1,0 +1,72 @@
+{
+  "schema_version": 1,
+  "frame": {
+    "convention": "centered_unit_y_down",
+    "extent": [
+      [
+        -1.0,
+        1.0
+      ],
+      [
+        -1.0,
+        1.0
+      ]
+    ]
+  },
+  "root_id": "n67278402",
+  "nodes": {
+    "n67278402": {
+      "id": "n67278402",
+      "type": "square_wave",
+      "params": {
+        "axis": "x",
+        "frequency": 11.65,
+        "phase": 0.625,
+        "color_a": [
+          0.23464052287581533,
+          0.3312091503267882,
+          0.5973856209150271
+        ],
+        "color_b": [
+          0.9084150326797619,
+          0.8245098039215869,
+          0.3339869281045758
+        ]
+      },
+      "children": [],
+      "frame_transform": null,
+      "interpretations": [],
+      "evidence": [],
+      "complexity": 4,
+      "fit": {
+        "mse": 0.006693894219815743
+      }
+    }
+  },
+  "metrics": {
+    "mse": 0.0036256532735465343,
+    "psnr": 24.406137304626277,
+    "complexity_total": 4,
+    "node_count": 1,
+    "shared_nodes": 0,
+    "source_size": [
+      512,
+      512
+    ],
+    "share": {
+      "groups": 0,
+      "merges": 0,
+      "complexity_saved": 0
+    },
+    "source": "04_vertical_stripes_square_wave.png"
+  },
+  "history": [
+    {
+      "op": "encode",
+      "ts": 1777515757.355839,
+      "source": "04_vertical_stripes_square_wave.png",
+      "mse": 0.0036256532735465343,
+      "complexity": 4
+    }
+  ]
+}

@@ -1,0 +1,230 @@
+{
+  "schema_version": 1,
+  "frame": {
+    "convention": "centered_unit_y_down",
+    "extent": [
+      [
+        -1.0,
+        1.0
+      ],
+      [
+        -1.0,
+        1.0
+      ]
+    ]
+  },
+  "root_id": "n1adea7ae",
+  "nodes": {
+    "nb6d36a17": {
+      "id": "nb6d36a17",
+      "type": "constant_color",
+      "params": {
+        "rgb": [
+          0.2731235750113907,
+          0.6232254141967015,
+          0.27200486396107915
+        ]
+      },
+      "children": [],
+      "frame_transform": null,
+      "interpretations": [],
+      "evidence": [],
+      "complexity": 1,
+      "fit": {}
+    },
+    "n33d84a6d": {
+      "id": "n33d84a6d",
+      "type": "constant_color",
+      "params": {
+        "rgb": [
+          0.3203602371181045,
+          0.4443000455996347,
+          0.19220246238030073
+        ]
+      },
+      "children": [],
+      "frame_transform": null,
+      "interpretations": [],
+      "evidence": [],
+      "complexity": 1,
+      "fit": {}
+    },
+    "na936daa7": {
+      "id": "na936daa7",
+      "type": "axis_threshold",
+      "params": {
+        "axis": "x",
+        "t": 0.05458333333333332
+      },
+      "children": [
+        "nb6d36a17",
+        "n33d84a6d"
+      ],
+      "frame_transform": null,
+      "interpretations": [],
+      "evidence": [],
+      "complexity": 2,
+      "fit": {
+        "mse": 0.002241309233246032
+      }
+    },
+    "n0d02ade8": {
+      "id": "n0d02ade8",
+      "type": "constant_color",
+      "params": {
+        "rgb": [
+          0.27300395550323103,
+          0.6257054687748653,
+          0.2732627069215917
+        ]
+      },
+      "children": [],
+      "frame_transform": null,
+      "interpretations": [],
+      "evidence": [],
+      "complexity": 1,
+      "fit": {
+        "mse": 0.00015932371041472009
+      }
+    },
+    "ne45c5229": {
+      "id": "ne45c5229",
+      "type": "axis_threshold",
+      "params": {
+        "axis": "x",
+        "t": -0.09395833333333337
+      },
+      "children": [
+        "na936daa7",
+        "n0d02ade8"
+      ],
+      "frame_transform": null,
+      "interpretations": [],
+      "evidence": [],
+      "complexity": 2,
+      "fit": {
+        "mse": 0.0013087532178111736
+      }
+    },
+    "nad74d066": {
+      "id": "nad74d066",
+      "type": "square_wave",
+      "params": {
+        "axis": "x",
+        "frequency": 1.475,
+        "phase": 0.5,
+        "color_a": [
+          0.17241285403050052,
+          0.5019607843137308,
+          0.22674291938998076
+        ],
+        "color_b": [
+          0.3646105664488038,
+          0.6437000726216371,
+          0.8612518155410416
+        ]
+      },
+      "children": [],
+      "frame_transform": null,
+      "interpretations": [],
+      "evidence": [],
+      "complexity": 4,
+      "fit": {
+        "mse": 0.008087546299006498
+      }
+    },
+    "n3b96a644": {
+      "id": "n3b96a644",
+      "type": "radial_gradient",
+      "params": {
+        "center": [
+          -0.05208333333333337,
+          -0.46875
+        ],
+        "sigma": 0.08,
+        "color_center": [
+          0.2600861105332073,
+          0.5655461655235385,
+          0.5245290797334652
+        ],
+        "color_far": [
+          0.37293481513510507,
+          0.6473426166464419,
+          0.9032595828348835
+        ]
+      },
+      "children": [],
+      "frame_transform": null,
+      "interpretations": [],
+      "evidence": [],
+      "complexity": 6,
+      "fit": {
+        "mse": 0.0008629836419339436
+      }
+    },
+    "n37cb8efc": {
+      "id": "n37cb8efc",
+      "type": "axis_threshold",
+      "params": {
+        "axis": "y",
+        "t": -0.4479166666666667
+      },
+      "children": [
+        "nad74d066",
+        "n3b96a644"
+      ],
+      "frame_transform": null,
+      "interpretations": [],
+      "evidence": [],
+      "complexity": 2,
+      "fit": {
+        "mse": 0.004543421221952036
+      }
+    },
+    "n1adea7ae": {
+      "id": "n1adea7ae",
+      "type": "axis_threshold",
+      "params": {
+        "axis": "y",
+        "t": 0.09395833333333325
+      },
+      "children": [
+        "ne45c5229",
+        "n37cb8efc"
+      ],
+      "frame_transform": null,
+      "interpretations": [],
+      "evidence": [],
+      "complexity": 2,
+      "fit": {
+        "mse": 0.0030945595117639418
+      }
+    }
+  },
+  "metrics": {
+    "mse": 0.0030888462357646306,
+    "psnr": 25.102037105464134,
+    "complexity_total": 21,
+    "node_count": 9,
+    "shared_nodes": 0,
+    "source_size": [
+      512,
+      512
+    ],
+    "share": {
+      "groups": 0,
+      "merges": 0,
+      "complexity_saved": 0
+    },
+    "source": "07_tree_like_nested_scene.png"
+  },
+  "history": [
+    {
+      "op": "encode",
+      "ts": 1777515786.131967,
+      "source": "07_tree_like_nested_scene.png",
+      "mse": 0.0030888462357646306,
+      "complexity": 21
+    }
+  ]
+}

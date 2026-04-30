@@ -1,0 +1,74 @@
+{
+  "schema_version": 1,
+  "frame": {
+    "convention": "centered_unit_y_down",
+    "extent": [
+      [
+        -1.0,
+        1.0
+      ],
+      [
+        -1.0,
+        1.0
+      ]
+    ]
+  },
+  "root_id": "nb41cf5d3",
+  "nodes": {
+    "nb41cf5d3": {
+      "id": "nb41cf5d3",
+      "type": "radial_gradient",
+      "params": {
+        "center": [
+          0.03125,
+          -0.09375
+        ],
+        "sigma": 0.35,
+        "color_center": [
+          0.9252895121554301,
+          0.7642943275387225,
+          0.33675487564821005
+        ],
+        "color_far": [
+          0.05519702565643765,
+          0.0794106819115591,
+          0.17092104000743255
+        ]
+      },
+      "children": [],
+      "frame_transform": null,
+      "interpretations": [],
+      "evidence": [],
+      "complexity": 6,
+      "fit": {
+        "mse": 0.0002731912569124737
+      }
+    }
+  },
+  "metrics": {
+    "mse": 0.0002772207973257843,
+    "psnr": 35.571741917188966,
+    "complexity_total": 6,
+    "node_count": 1,
+    "shared_nodes": 0,
+    "source_size": [
+      512,
+      512
+    ],
+    "share": {
+      "groups": 0,
+      "merges": 0,
+      "complexity_saved": 0
+    },
+    "source": "06_radial_gradient_glow.png"
+  },
+  "history": [
+    {
+      "op": "encode",
+      "ts": 1777515776.332194,
+      "source": "06_radial_gradient_glow.png",
+      "mse": 0.0002772207973257843,
+      "complexity": 6
+    }
+  ]
+}

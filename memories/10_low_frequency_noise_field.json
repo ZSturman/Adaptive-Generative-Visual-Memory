@@ -1,0 +1,64 @@
+{
+  "schema_version": 1,
+  "frame": {
+    "convention": "centered_unit_y_down",
+    "extent": [
+      [
+        -1.0,
+        1.0
+      ],
+      [
+        -1.0,
+        1.0
+      ]
+    ]
+  },
+  "root_id": "nc2b00c8b",
+  "nodes": {
+    "nc2b00c8b": {
+      "id": "nc2b00c8b",
+      "type": "constant_color",
+      "params": {
+        "rgb": [
+          0.3868468307462331,
+          0.47364983319717247,
+          0.563128489242956
+        ]
+      },
+      "children": [],
+      "frame_transform": null,
+      "interpretations": [],
+      "evidence": [],
+      "complexity": 1,
+      "fit": {
+        "mse": 0.0026673976844543775
+      }
+    }
+  },
+  "metrics": {
+    "mse": 0.0029295012384995284,
+    "psnr": 25.332063140505937,
+    "complexity_total": 1,
+    "node_count": 1,
+    "shared_nodes": 0,
+    "source_size": [
+      512,
+      512
+    ],
+    "share": {
+      "groups": 0,
+      "merges": 0,
+      "complexity_saved": 0
+    },
+    "source": "10_low_frequency_noise_field.png"
+  },
+  "history": [
+    {
+      "op": "encode",
+      "ts": 1777515824.2564669,
+      "source": "10_low_frequency_noise_field.png",
+      "mse": 0.0029295012384995284,
+      "complexity": 1
+    }
+  ]
+}

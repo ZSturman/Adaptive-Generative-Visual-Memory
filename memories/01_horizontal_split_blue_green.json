@@ -1,0 +1,98 @@
+{
+  "schema_version": 1,
+  "frame": {
+    "convention": "centered_unit_y_down",
+    "extent": [
+      [
+        -1.0,
+        1.0
+      ],
+      [
+        -1.0,
+        1.0
+      ]
+    ]
+  },
+  "root_id": "n31236ee5",
+  "nodes": {
+    "n351e5396": {
+      "id": "n351e5396",
+      "type": "constant_color",
+      "params": {
+        "rgb": [
+          0.21593137254902878,
+          0.666503267973826,
+          0.29566993464049995
+        ]
+      },
+      "children": [],
+      "frame_transform": null,
+      "interpretations": [],
+      "evidence": [],
+      "complexity": 1,
+      "fit": {}
+    },
+    "n42774b4c": {
+      "id": "n42774b4c",
+      "type": "constant_color",
+      "params": {
+        "rgb": [
+          0.3056372549019305,
+          0.5883986928104119,
+          0.9004084967320902
+        ]
+      },
+      "children": [],
+      "frame_transform": null,
+      "interpretations": [],
+      "evidence": [],
+      "complexity": 1,
+      "fit": {}
+    },
+    "n31236ee5": {
+      "id": "n31236ee5",
+      "type": "axis_threshold",
+      "params": {
+        "axis": "y",
+        "t": -1.1102230246251565e-16
+      },
+      "children": [
+        "n351e5396",
+        "n42774b4c"
+      ],
+      "frame_transform": null,
+      "interpretations": [],
+      "evidence": [],
+      "complexity": 2,
+      "fit": {
+        "mse": 3.910977971435491e-05
+      }
+    }
+  },
+  "metrics": {
+    "mse": 8.321229726032175e-07,
+    "psnr": 60.79812488160517,
+    "complexity_total": 4,
+    "node_count": 3,
+    "shared_nodes": 0,
+    "source_size": [
+      512,
+      512
+    ],
+    "share": {
+      "groups": 0,
+      "merges": 0,
+      "complexity_saved": 0
+    },
+    "source": "01_horizontal_split_blue_green.png"
+  },
+  "history": [
+    {
+      "op": "encode",
+      "ts": 1777515729.9343529,
+      "source": "01_horizontal_split_blue_green.png",
+      "mse": 8.321229726032175e-07,
+      "complexity": 4
+    }
+  ]
+}

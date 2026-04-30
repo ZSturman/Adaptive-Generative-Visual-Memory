@@ -1,0 +1,146 @@
+{
+  "schema_version": 1,
+  "frame": {
+    "convention": "centered_unit_y_down",
+    "extent": [
+      [
+        -1.0,
+        1.0
+      ],
+      [
+        -1.0,
+        1.0
+      ]
+    ]
+  },
+  "root_id": "root",
+  "nodes": {
+    "bg": {
+      "id": "bg",
+      "type": "constant_color",
+      "params": {
+        "rgb": [
+          0.1,
+          0.12,
+          0.18
+        ]
+      },
+      "children": [],
+      "frame_transform": null,
+      "interpretations": [],
+      "evidence": [],
+      "complexity": 1,
+      "fit": {}
+    },
+    "blob_canon": {
+      "id": "blob_canon",
+      "type": "gaussian_blob",
+      "params": {
+        "center": [
+          0.0,
+          0.0
+        ],
+        "sigma_x": 0.18,
+        "sigma_y": 0.18,
+        "color": [
+          0.95,
+          0.55,
+          0.25
+        ]
+      },
+      "children": [],
+      "frame_transform": null,
+      "interpretations": [],
+      "evidence": [],
+      "complexity": 5,
+      "fit": {}
+    },
+    "w_tl": {
+      "id": "w_tl",
+      "type": "composition",
+      "params": {},
+      "children": [
+        "blob_canon"
+      ],
+      "frame_transform": {
+        "translate": [
+          -0.45,
+          -0.4
+        ],
+        "scale": [
+          0.9,
+          0.9
+        ],
+        "rotate": 0.0
+      },
+      "interpretations": [],
+      "evidence": [],
+      "complexity": 1,
+      "fit": {}
+    },
+    "w_br": {
+      "id": "w_br",
+      "type": "composition",
+      "params": {},
+      "children": [
+        "blob_canon"
+      ],
+      "frame_transform": {
+        "translate": [
+          0.45,
+          0.4
+        ],
+        "scale": [
+          1.2,
+          1.2
+        ],
+        "rotate": 0.0
+      },
+      "interpretations": [],
+      "evidence": [],
+      "complexity": 1,
+      "fit": {}
+    },
+    "w_c": {
+      "id": "w_c",
+      "type": "composition",
+      "params": {},
+      "children": [
+        "blob_canon"
+      ],
+      "frame_transform": {
+        "translate": [
+          0.0,
+          0.05
+        ],
+        "scale": [
+          0.6,
+          0.6
+        ],
+        "rotate": 0.0
+      },
+      "interpretations": [],
+      "evidence": [],
+      "complexity": 1,
+      "fit": {}
+    },
+    "root": {
+      "id": "root",
+      "type": "composition",
+      "params": {},
+      "children": [
+        "bg",
+        "w_tl",
+        "w_br",
+        "w_c"
+      ],
+      "frame_transform": null,
+      "interpretations": [],
+      "evidence": [],
+      "complexity": 1,
+      "fit": {}
+    }
+  },
+  "metrics": {},
+  "history": []
+}

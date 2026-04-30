@@ -1,0 +1,165 @@
+{
+  "schema_version": 2,
+  "dims": 3,
+  "frame": {
+    "convention": "centered_unit_cube_z_forward",
+    "extent": [
+      [
+        -1.0,
+        1.0
+      ],
+      [
+        -1.0,
+        1.0
+      ],
+      [
+        -1.0,
+        1.0
+      ]
+    ]
+  },
+  "root_id": "n3c2c375e",
+  "nodes": {
+    "n3c2c375e": {
+      "id": "n3c2c375e",
+      "type": "composition",
+      "params": {},
+      "children": [
+        "n87825b23",
+        "n99c7ffbd",
+        "nf425a4ac",
+        "n12a0bd81"
+      ],
+      "frame_transform": null,
+      "interpretations": [],
+      "evidence": [],
+      "complexity": 1,
+      "fit": {}
+    },
+    "n87825b23": {
+      "id": "n87825b23",
+      "type": "gaussian_blob_3d",
+      "params": {
+        "center": [
+          0.0029778721577926816,
+          -0.013464397532327952,
+          -0.9529411764705882
+        ],
+        "sigma_x": 0.6357385532846861,
+        "sigma_y": 0.6320014316803222,
+        "sigma_z": 0.02,
+        "color": [
+          0.0784313725489921,
+          0.0784313725489921,
+          0.0784313725489921
+        ]
+      },
+      "children": [],
+      "frame_transform": null,
+      "interpretations": [],
+      "evidence": [],
+      "complexity": 7,
+      "fit": {}
+    },
+    "n99c7ffbd": {
+      "id": "n99c7ffbd",
+      "type": "gaussian_blob_3d",
+      "params": {
+        "center": [
+          -0.45027930016863404,
+          -0.34993851883080385,
+          -0.39607843137254906
+        ],
+        "sigma_x": 0.16006808304361686,
+        "sigma_y": 0.15994366467540636,
+        "sigma_z": 0.02,
+        "color": [
+          0.9215686274510176,
+          0.3019607843137091,
+          0.21960784313727139
+        ]
+      },
+      "children": [],
+      "frame_transform": null,
+      "interpretations": [],
+      "evidence": [],
+      "complexity": 7,
+      "fit": {}
+    },
+    "nf425a4ac": {
+      "id": "nf425a4ac",
+      "type": "gaussian_blob_3d",
+      "params": {
+        "center": [
+          0.4501402948943662,
+          -0.2001402948943662,
+          0.0039215686274509665
+        ],
+        "sigma_x": 0.1400649582167058,
+        "sigma_y": 0.1400649582167058,
+        "sigma_z": 0.02,
+        "color": [
+          0.2509803921568619,
+          0.8509803921568275,
+          0.34901960784315217
+        ]
+      },
+      "children": [],
+      "frame_transform": null,
+      "interpretations": [],
+      "evidence": [],
+      "complexity": 7,
+      "fit": {}
+    },
+    "n12a0bd81": {
+      "id": "n12a0bd81",
+      "type": "gaussian_blob_3d",
+      "params": {
+        "center": [
+          0.05001931507833836,
+          0.40010286402184847,
+          0.5529411764705882
+        ],
+        "sigma_x": 0.20014459348105657,
+        "sigma_y": 0.20009344245312966,
+        "sigma_z": 0.02,
+        "color": [
+          0.20000000000001594,
+          0.4000000000000319,
+          0.9490196078431773
+        ]
+      },
+      "children": [],
+      "frame_transform": null,
+      "interpretations": [],
+      "evidence": [],
+      "complexity": 7,
+      "fit": {}
+    }
+  },
+  "metrics": {
+    "mse": 0.031065446138059432,
+    "psnr": 15.077224050025453,
+    "complexity_total": 29,
+    "node_count": 5,
+    "shared_nodes": 0,
+    "source_size": [
+      192,
+      192
+    ],
+    "depth_mse": 0.4955955177783758,
+    "k_clusters": 4,
+    "source": "demo_rgbd.input.png"
+  },
+  "history": [
+    {
+      "op": "encode_rgbd",
+      "ts": 1777548645.703518,
+      "source": "demo_rgbd.input.png",
+      "mse": 0.031065446138059432,
+      "depth_mse": 0.4955955177783758,
+      "k": 4,
+      "complexity": 29
+    }
+  ]
+}

@@ -1,0 +1,78 @@
+{
+  "schema_version": 1,
+  "frame": {
+    "convention": "centered_unit_y_down",
+    "extent": [
+      [
+        -1.0,
+        1.0
+      ],
+      [
+        -1.0,
+        1.0
+      ]
+    ]
+  },
+  "root_id": "n63d7155b",
+  "nodes": {
+    "n63d7155b": {
+      "id": "n63d7155b",
+      "type": "dot_grid",
+      "params": {
+        "spacing": [
+          0.332,
+          0.332
+        ],
+        "offset": [
+          0.166,
+          0.166
+        ],
+        "sigma": 0.083,
+        "color_dot": [
+          0.5716979555484228,
+          0.4419621428205076,
+          0.6261365798922529
+        ],
+        "color_bg": [
+          1.0,
+          1.0,
+          1.0
+        ]
+      },
+      "children": [],
+      "frame_transform": null,
+      "interpretations": [],
+      "evidence": [],
+      "complexity": 7,
+      "fit": {
+        "mse": 0.0171545186479734
+      }
+    }
+  },
+  "metrics": {
+    "mse": 0.022138891538153124,
+    "psnr": 16.548441274010525,
+    "complexity_total": 7,
+    "node_count": 1,
+    "shared_nodes": 0,
+    "source_size": [
+      512,
+      512
+    ],
+    "share": {
+      "groups": 0,
+      "merges": 0,
+      "complexity_saved": 0
+    },
+    "source": "12_periodic_dot_grid.png"
+  },
+  "history": [
+    {
+      "op": "encode",
+      "ts": 1777515855.605016,
+      "source": "12_periodic_dot_grid.png",
+      "mse": 0.022138891538153124,
+      "complexity": 7
+    }
+  ]
+}

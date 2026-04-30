@@ -1,0 +1,204 @@
+{
+  "schema_version": 1,
+  "frame": {
+    "convention": "centered_unit_y_down",
+    "extent": [
+      [
+        -1.0,
+        1.0
+      ],
+      [
+        -1.0,
+        1.0
+      ]
+    ]
+  },
+  "root_id": "n6e8bf0e2",
+  "nodes": {
+    "n1fc2e47e": {
+      "id": "n1fc2e47e",
+      "type": "checkerboard",
+      "params": {
+        "fx": 1.25,
+        "fy": 1.2,
+        "phase_x": 0.0,
+        "phase_y": 0.0,
+        "color_a": [
+          0.5215336984996545,
+          0.37539096610303874,
+          0.27164562991187824
+        ],
+        "color_b": [
+          0.3175320942709322,
+          0.605409720891615,
+          0.28098614038449615
+        ]
+      },
+      "children": [],
+      "frame_transform": null,
+      "interpretations": [],
+      "evidence": [],
+      "complexity": 5,
+      "fit": {
+        "mse": 0.009857683192110774
+      }
+    },
+    "n09830bd5": {
+      "id": "n09830bd5",
+      "type": "square_wave",
+      "params": {
+        "axis": "x",
+        "frequency": 2.4,
+        "phase": 0.375,
+        "color_a": [
+          0.31470185885571633,
+          0.607749255653023,
+          0.28258898634692686
+        ],
+        "color_b": [
+          0.3248854009167914,
+          0.520819833441335,
+          0.23619651042791942
+        ]
+      },
+      "children": [],
+      "frame_transform": null,
+      "interpretations": [],
+      "evidence": [],
+      "complexity": 4,
+      "fit": {
+        "mse": 0.00372590071968006
+      }
+    },
+    "n3ce66125": {
+      "id": "n3ce66125",
+      "type": "axis_threshold",
+      "params": {
+        "axis": "x",
+        "t": 0.09395833333333325
+      },
+      "children": [
+        "n1fc2e47e",
+        "n09830bd5"
+      ],
+      "frame_transform": null,
+      "interpretations": [],
+      "evidence": [],
+      "complexity": 2,
+      "fit": {
+        "mse": 0.006472428285456317
+      }
+    },
+    "n31bf391b": {
+      "id": "n31bf391b",
+      "type": "square_wave",
+      "params": {
+        "axis": "x",
+        "frequency": 1.6,
+        "phase": 0.0,
+        "color_a": [
+          0.41043851649187524,
+          0.6850547195622291,
+          0.9174646602827006
+        ],
+        "color_b": [
+          0.23090081719200453,
+          0.5194291568389267,
+          0.36194696590665226
+        ]
+      },
+      "children": [],
+      "frame_transform": null,
+      "interpretations": [],
+      "evidence": [],
+      "complexity": 4,
+      "fit": {
+        "mse": 0.015492607037269568
+      }
+    },
+    "n86352428": {
+      "id": "n86352428",
+      "type": "constant_color",
+      "params": {
+        "rgb": [
+          0.4104158706476807,
+          0.6850396948138996,
+          0.9174153793902741
+        ]
+      },
+      "children": [],
+      "frame_transform": null,
+      "interpretations": [],
+      "evidence": [],
+      "complexity": 1,
+      "fit": {
+        "mse": 0.0009737603118151552
+      }
+    },
+    "n27bfbe3f": {
+      "id": "n27bfbe3f",
+      "type": "line_threshold",
+      "params": {
+        "nx": -0.3826834323650897,
+        "ny": 0.9238795325112867,
+        "c": -0.275632391705975
+      },
+      "children": [
+        "n31bf391b",
+        "n86352428"
+      ],
+      "frame_transform": null,
+      "interpretations": [],
+      "evidence": [],
+      "complexity": 3,
+      "fit": {
+        "mse": 0.006267089847137076
+      }
+    },
+    "n6e8bf0e2": {
+      "id": "n6e8bf0e2",
+      "type": "axis_threshold",
+      "params": {
+        "axis": "y",
+        "t": 0.09395833333333325
+      },
+      "children": [
+        "n3ce66125",
+        "n27bfbe3f"
+      ],
+      "frame_transform": null,
+      "interpretations": [],
+      "evidence": [],
+      "complexity": 2,
+      "fit": {
+        "mse": 0.00635906435596757
+      }
+    }
+  },
+  "metrics": {
+    "mse": 0.007533825422654483,
+    "psnr": 21.22984447692117,
+    "complexity_total": 21,
+    "node_count": 7,
+    "shared_nodes": 0,
+    "source_size": [
+      512,
+      512
+    ],
+    "share": {
+      "groups": 0,
+      "merges": 0,
+      "complexity_saved": 0
+    },
+    "source": "08_layered_occlusion_depth_proxy.png"
+  },
+  "history": [
+    {
+      "op": "encode",
+      "ts": 1777515796.991157,
+      "source": "08_layered_occlusion_depth_proxy.png",
+      "mse": 0.007533825422654483,
+      "complexity": 21
+    }
+  ]
+}
