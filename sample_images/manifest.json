@@ -1,0 +1,105 @@
+[
+  {
+    "file": "01_horizontal_split_blue_green.png",
+    "expected_programs": [
+      "piecewise_threshold_y",
+      "constant_color"
+    ],
+    "notes": "Should compress to y-threshold split with two constant colors."
+  },
+  {
+    "file": "02_vertical_split_red_blue.png",
+    "expected_programs": [
+      "piecewise_threshold_x",
+      "constant_color"
+    ],
+    "notes": "Should compress to x-threshold split with two constant colors."
+  },
+  {
+    "file": "03_checkerboard_8x8.png",
+    "expected_programs": [
+      "checkerboard",
+      "periodic_grid"
+    ],
+    "notes": "Should compress to parity of floor(freqX*x)+floor(freqY*y)."
+  },
+  {
+    "file": "04_vertical_stripes_square_wave.png",
+    "expected_programs": [
+      "periodic_wave",
+      "square_wave",
+      "axis_x"
+    ],
+    "notes": "Should compress to a periodic square wave along x."
+  },
+  {
+    "file": "05_linear_gradient_left_right.png",
+    "expected_programs": [
+      "linear_gradient"
+    ],
+    "notes": "Should compress to a linear gradient over x."
+  },
+  {
+    "file": "06_radial_gradient_glow.png",
+    "expected_programs": [
+      "radial_gradient",
+      "gaussian_blob"
+    ],
+    "notes": "Should compress to a radial basis / Gaussian glow."
+  },
+  {
+    "file": "07_tree_like_nested_scene.png",
+    "expected_programs": [
+      "piecewise_threshold_y",
+      "superellipse_or_rect",
+      "gaussian_blob",
+      "composition",
+      "concept_tree_candidate"
+    ],
+    "notes": "Blue/green background plus brown vertical component and green upper blob."
+  },
+  {
+    "file": "08_layered_occlusion_depth_proxy.png",
+    "expected_programs": [
+      "depth_ordered_composition",
+      "background_split",
+      "mid_blob_stick",
+      "near_blob"
+    ],
+    "notes": "Designed for testing layered composition and avoiding one global equation."
+  },
+  {
+    "file": "09_complex_polygon_color_patches.png",
+    "expected_programs": [
+      "polygon_mask",
+      "composition",
+      "palette_regions"
+    ],
+    "notes": "Should initially require polygon or multiple masks, then decay into blob/squiggle with fewer colors."
+  },
+  {
+    "file": "10_low_frequency_noise_field.png",
+    "expected_programs": [
+      "low_frequency_noise",
+      "residual_grid"
+    ],
+    "notes": "Should avoid overfitting and store a low-frequency residual/noise field."
+  },
+  {
+    "file": "11_diagonal_threshold_split.png",
+    "expected_programs": [
+      "linear_boundary_piecewise",
+      "threshold_line"
+    ],
+    "notes": "Tests whether threshold splitting supports arbitrary line, not only x/y axis."
+  },
+  {
+    "file": "12_periodic_dot_grid.png",
+    "expected_programs": [
+      "periodic_grid",
+      "repeated_blob",
+      "composition"
+    ],
+    "notes": "Should discover repeated local blob structure, not store each dot separately."
+  }
+]
