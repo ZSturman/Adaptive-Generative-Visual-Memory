@@ -8,3 +8,46 @@ dist/
 .venv/
 venv/
 outputs/
+
+# Added by git utilities
+.AppleDouble
+.LSOverride
+.idea/
+.vscode/
+*.swp
+*.swo
+*~
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.pfx
+credentials.*
+service-account*.json
+service_account*.json
+secrets/
+*.log
+*.tmp
+*.temp
+.cache/
+*.zip
+*.tar
+*.tar.gz
+*.tgz
+*.dmg
+*.py[cod]
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+
+# Git maintenance: confirmed local files (retained on disk)
+# Local Better Workspace UI state and absolute workspace bindings
+/Project.betterproject
+
+# Private workflow records (kept locally, not published)
+docs/WORKSPACE_RECONCILIATION.*
+docs/APP_FLOW_INDEX.json
+Icon?

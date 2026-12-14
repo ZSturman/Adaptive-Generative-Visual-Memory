@@ -1,5 +1,22 @@
 # Adaptive Generative Visual Memory
 
+## Install
+
+Free and open source (MIT). Runs locally with only NumPy and Pillow — no API keys, no network, no pretrained models.
+
+```bash
+# Recommended: install the CLI in its own environment
+uv tool install https://github.com/ZSturman/Adaptive-Generative-Visual-Memory/releases/download/v0.1.0/agvm-0.1.0-py3-none-any.whl
+# or
+pipx install https://github.com/ZSturman/Adaptive-Generative-Visual-Memory/releases/download/v0.1.0/agvm-0.1.0-py3-none-any.whl
+
+agvm encode my-image.png          # writes a small JSON memory
+agvm render memories/my-image.json --size 512x512
+```
+
+Status (2026-12-14): research prototype, version 0.1.0. All 70 tests pass on Python 3.10+.
+Project continuation notes live in [docs/NEXT_STEPS.md](docs/NEXT_STEPS.md).
+
 A research prototype that stores still images **as small generative
 programs** rather than as pixels. Each image is encoded into a tree of
 parametric primitives (gradients, thresholds, periodic fields, blobs,

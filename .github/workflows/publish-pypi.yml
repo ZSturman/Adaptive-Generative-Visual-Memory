@@ -1,0 +1,39 @@
+# Publishes to PyPI with trusted publishing (no stored token). Free: public-repo
+# GitHub Actions minutes and PyPI uploads cost nothing. Runs only on version tags
+# or by hand, never on ordinary pushes.
+# One-time setup on pypi.org → Account → Publishing → "Add a new pending publisher":
+#   PyPI project: agvm   Owner: ZSturman   Repository: Adaptive-Generative-Visual-Memory
+#   Workflow: publish-pypi.yml    Environment: pypi
+name: Publish to PyPI
+on:
+  push:
+    tags: ["v[0-9]*"]
+  workflow_dispatch:
+    inputs:
+      ref:
+        description: Tag or commit to publish (e.g. v0.1.0)
+        required: true
+permissions:
+  contents: read
+concurrency:
+  group: pypi
+  cancel-in-progress: false
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    environment:
+      name: pypi
+      url: https://pypi.org/p/agvm
+    permissions:
+      id-token: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.ref || github.ref }}
+      - uses: astral-sh/setup-uv@v5
+      - run: uv build
+      - run: uvx twine check dist/*
+      - name: Smoke-test the wheel in a clean environment
+        run: uv tool run --isolated --from "$(ls dist/*.whl)" agvm --help
+      - uses: pypa/gh-action-pypi-publish@release/v1
