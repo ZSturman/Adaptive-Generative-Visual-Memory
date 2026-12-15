@@ -1,8 +1,6 @@
 # Next steps
 
-<!-- WORKSPACE-RECONCILIATION:2026-10-10 -->
 
-Reconciliation 2026-10-10: [current details and actual task links](<WORKSPACE_RECONCILIATION.md>). Historical audit instructions below retain their dates; the linked current records govern next work.
 
 <!-- WORKSPACE-VERIFICATION:START -->
 ## Workspace verification continuation — 2026-10-05
