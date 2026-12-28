@@ -21,8 +21,8 @@ they stand in for what was lost. Guarantees, all tested:
 * the source image is never consulted, only the memory itself.
 
 ``strength`` runs from 0 (untouched) to 1 (one color). The complexity
-budget falls geometrically, ``C0 ** (1 - strength)``. A memory that is
-already tiny has few possible states, so it changes in few steps.
+budget is ``C0 * (1 - strength) ** 3``, which makes equal steps of strength
+look like roughly equal steps of loss. A memory that is already tiny has few possible states, so it changes in few steps.
 """
 
 from __future__ import annotations
@@ -491,7 +491,7 @@ def decay_series(memory: Memory, strengths: Sequence[float], *,
     states = [st for st in f.path if f.complexity(st) < limit]
     out: List[Memory] = []
     for s in strengths:
-        budget = full ** (1.0 - float(s)) - 1e-9
+        budget = full * (1.0 - float(s)) ** 3 - 1e-9
         # The simplest state that still fills the budget; else leave it whole.
         state = next((st for st in states if f.effort(st) >= budget), None)
         m, err = (_clone(memory), 0.0) if s == 0 or state is None else f.build(state, labels)

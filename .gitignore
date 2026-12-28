@@ -54,3 +54,4 @@ Icon?
 
 # Benchmark corpus (downloaded on demand)
 benchmarks/.corpus/
+demo/dist/

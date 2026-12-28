@@ -149,9 +149,9 @@ def test_survivors_absorb_what_was_lost():
 
 def test_concepts_survive_and_protect_their_evidence(busy):
     root = busy.nodes[busy.root_id]
-    ends = [m for m in decay_series(busy, [0.55, 1.0])]
+    ends = [m for m in decay_series(busy, [0.6, 1.0])]
     kept = {str(n.params) for n in ends[0].nodes.values()}
-    # Label a layer that would normally be gone by strength 0.55.
+    # Label a layer that would normally be gone by strength 0.6.
     lost = [c for c in root.children[1:] if not any(
         str(busy.nodes[c].params.get("center", busy.nodes[c].params.get("points"))) in k
         for k in kept)]
