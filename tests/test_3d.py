@@ -97,7 +97,8 @@ def test_gaussian_blob_3d_2d_footprint_matches_2d_blob():
 
     a = Node(id="a", type="gaussian_blob", params={"center": [0.1, -0.2], "sigma_x": 0.2, "sigma_y": 0.15,
                   "color": [0.7, 0.3, 0.1]})
-    b = Node(id="b", type="gaussian_blob_3d", params={"center": [0.1, -0.2, 0.4], "sigma_x": 0.2, "sigma_y": 0.15,
+    b = Node(id="b", type="gaussian_blob_3d", params={
+        "center": [0.1, -0.2, 0.4], "sigma_x": 0.2, "sigma_y": 0.15,
                   "sigma_z": 0.1, "color": [0.7, 0.3, 0.1]})
 
     rgb_a, a_a = REGISTRY["gaussian_blob"](a, None, X, Y, lambda *a, **k: None)
@@ -186,20 +187,12 @@ def test_3d_memory_save_load_roundtrip():
 def _synth_rgbd(size: int = 96):
     """Three colored disks at three different depths."""
     X, Y = build_grid(size, size)
-    rgb = np.full((size, size, 3), 0.05, dtype=np.float64)
-    depth = np.full((size, size), -0.9, dtype=np.float64)
     disks = [
         # (cx, cy, r, color, z)
         (-0.4, -0.3, 0.30, [0.9, 0.2, 0.2], -0.4),
         (0.40, -0.20, 0.25, [0.2, 0.8, 0.3], 0.0),
         (0.05, 0.40, 0.35, [0.2, 0.3, 0.9], 0.6),
     ]
-    for cx, cy, r, color, z in disks:
-        m = ((X - cx) ** 2 + (Y - cy) ** 2) <= r * r
-        rgb[m] = np.array(color)
-        # Painter's order: deeper disks paint first, but later disks
-        # overwrite where they overlap, so we emulate near-on-top by
-        # sorting by z ascending then painting:
     rgb_acc = np.full((size, size, 3), 0.05, dtype=np.float64)
     depth_acc = np.full((size, size), -0.9, dtype=np.float64)
     for cx, cy, r, color, z in sorted(disks, key=lambda d: d[4]):

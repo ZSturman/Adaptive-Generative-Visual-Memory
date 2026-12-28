@@ -11,7 +11,7 @@ on:
   workflow_dispatch:
     inputs:
       ref:
-        description: Tag or commit to publish (e.g. v0.1.0)
+        description: Tag or commit to publish (e.g. v0.2.0a1)
         required: true
 permissions:
   contents: read
@@ -35,5 +35,5 @@ jobs:
       - run: uv build
       - run: uvx twine check dist/*
       - name: Smoke-test the wheel in a clean environment
-        run: uv tool run --isolated --from "$(ls dist/*.whl)" agvm --help
+        run: uv tool run --isolated --from "$(ls dist/*.whl)" agvm validate
       - uses: pypa/gh-action-pypi-publish@release/v1

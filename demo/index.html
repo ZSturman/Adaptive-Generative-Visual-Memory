@@ -71,7 +71,7 @@ footer { margin-top:34px; border-top:1px solid var(--line); padding-top:16px; fo
     <button id="json">Save memory (JSON)</button>
   </div>
 
-  <footer><p>Importance is a hand-written heuristic, not a model of human memory, and this is not image compression: a WebP file of the same size looks far better. Example photos: astronaut (NASA, public domain), cat and coffee (CC0), from the scikit-image collection.</p></footer>
+  <footer><p>Importance here means how much of the picture a shape restores. It is not a model of human memory, and this is not image compression: a WebP file of the same size looks far better. Example photos: astronaut (NASA, public domain), cat and coffee (CC0), from the scikit-image collection.</p></footer>
 </main>
 <script>
 const STEPS = 25, $ = id => document.getElementById(id);
@@ -142,7 +142,7 @@ async function encode(file) {
     worker.onerror = () => { busy(false); worker = null; status("Could not start Python in this browser. The examples still work.", true); };
     worker.onmessage = ({ data }) => {
       if (data.type === "progress") {
-        if (data.stage === "loading") return status("Loading Python (about 15 MB, first time only)…");
+        if (data.stage === "loading") return status("Loading Python (about 10 MB, first time only)…");
         return status(data.stage === "shapes" ? "Placing shapes" : "Ranking and forgetting", false, data.done / data.total);
       }
       if (data.id !== job) return;

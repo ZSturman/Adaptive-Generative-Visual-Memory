@@ -22,7 +22,8 @@ they stand in for what was lost. Guarantees, all tested:
 
 ``strength`` runs from 0 (untouched) to 1 (one color). The complexity
 budget is ``C0 * (1 - strength) ** 3``, which makes equal steps of strength
-look like roughly equal steps of loss. A memory that is already tiny has few possible states, so it changes in few steps.
+look like roughly equal steps of loss. A memory that is already tiny has
+few possible states, so it changes in few steps.
 """
 
 from __future__ import annotations
@@ -44,7 +45,7 @@ from .shapes import SHAPE_KINDS
 
 
 MAX_LEVEL = 6
-DEFAULT_IMPORTANCE = "combined"
+DEFAULT_IMPORTANCE = "error"
 # Losing evidence that a concept points at is this much more costly.
 CONCEPT_PROTECTION = 4.0
 

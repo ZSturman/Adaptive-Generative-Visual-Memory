@@ -10,7 +10,7 @@ programs and codecs), ``decay`` (quality along the forgetting curve),
 
 Perceptual scores need ``pip install torch lpips open_clip_torch`` and are
 skipped without them. ``--primitive PATH`` adds fogleman/primitive;
-``vtracer`` and ``blurhash`` are used when importable. Results are written to
+BlurHash is included when ``blurhash`` is importable. Results are written to
 ``benchmarks/results/<section>.json``; ``report`` turns them into Markdown.
 """
 
@@ -82,7 +82,11 @@ class Perceptual:
         except ImportError:
             return
         self.torch = torch
-        self.lpips = lpips.LPIPS(net="alex", verbose=False).eval()
+        try:
+            self.lpips = lpips.LPIPS(net="alex", verbose=False).eval()
+        except Exception as exc:   # e.g. weights this torch version refuses to unpickle
+            print(f"perceptual scores skipped: {str(exc).splitlines()[0]}", file=sys.stderr)
+            return
         self.clip, _, self.prep = open_clip.create_model_and_transforms(
             "ViT-B-32", pretrained="laion2b_s34b_b79k")
         self.clip.eval()
@@ -277,6 +281,7 @@ def pool(fn, jobs, workers):
 
 def save(section, rows, **meta):
     RESULTS.mkdir(exist_ok=True)
+    rows = [{k: round(v, 5) if isinstance(v, float) else v for k, v in r.items()} for r in rows]
     out = {"section": section, "images": len({r["image"] for r in rows}), **meta, "rows": rows}
     text = json.dumps(out, indent=None, separators=(",", ":"),
                       default=float).replace("},{", "},\n{")

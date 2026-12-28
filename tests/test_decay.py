@@ -180,7 +180,8 @@ def test_models_beat_random_order(busy):
     def loss(name):
         return np.mean([mse(ref, render_memory(m, (64, 64)))
                         for m in decay_series(busy, STRENGTHS[1:-1], importance=name)])
-    assert loss("combined") < loss("random")
+    for name in IMPORTANCE_MODELS:
+        assert loss(name) < loss("random"), name
 
 
 def test_importance_maps_highlight_the_odd_one_out():

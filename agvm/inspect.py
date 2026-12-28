@@ -17,7 +17,7 @@ from typing import Dict, List, Optional, Tuple
 import numpy as np
 from PIL import Image, ImageDraw
 
-from .fonts import load_font
+from .fonts import drawable, load_font
 from .memory import Memory
 
 
@@ -80,7 +80,7 @@ def _box_caption(memory: Memory, node_id: str) -> List[str]:
         axis = node.params.get("axis", "?")
         t = node.params.get("t", 0.0)
         try:
-            lines.insert(1, f"{axis}≥{float(t):.2f}")
+            lines.insert(1, f"{axis} >= {float(t):.2f}")
         except (TypeError, ValueError):
             pass
     return lines
@@ -165,15 +165,15 @@ def render_dag_diagram(
         lines = _box_caption(memory, nid)
         for li, line in enumerate(lines):
             draw.text((x + 8, y + 6 + li * (font_size + 2)),
-                      line, fill=TEXT_COLOR, font=font)
+                      drawable(line, font), fill=TEXT_COLOR, font=font)
         # Mark root.
         if nid == memory.root_id:
             draw.rectangle([x, y, x + box_w, y + box_h],
                            outline=(20, 80, 160), width=2)
-        # Shared-node badge: top-right "×N" when ref_count >= 2.
+        # Shared-node badge: top-right "xN" when ref_count >= 2.
         rc = sum(1 for other in memory.nodes.values() for c in other.children if c == nid)
         if rc >= 2:
-            badge = f"×{rc}"
+            badge = f"x{rc}"
             bx0 = x + box_w - 26
             by0 = y - 2
             draw.rectangle([bx0, by0, bx0 + 24, by0 + 14],

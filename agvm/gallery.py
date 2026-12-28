@@ -20,7 +20,7 @@ from PIL import Image, ImageDraw
 
 from . import compare as cmp_mod
 from .images import load_image_rgb
-from .fonts import load_font
+from .fonts import drawable, load_font
 from .memory import Memory
 from .render import render_memory
 
@@ -97,7 +97,7 @@ def build_contact_sheet(
     title_font = load_font(font_size + 2)
 
     # Title row
-    titles = ["target", "reconstruction", "diff (4×)"]
+    titles = ["target", "reconstruction", "diff (x4)"]
     y = PADDING
     for i, t in enumerate(titles):
         x = PADDING + i * (cell_w + PADDING)
@@ -125,7 +125,7 @@ def build_contact_sheet(
         if row.concepts:
             caption += "    concepts=" + ", ".join(row.concepts)
         draw.text((PADDING + 4, y_cursor + cell_h + 6),
-                  caption, fill=TEXT_COLOR, font=font)
+                  drawable(caption, font), fill=TEXT_COLOR, font=font)
         y_cursor += row_h
 
     return np.asarray(sheet, dtype=np.uint8)

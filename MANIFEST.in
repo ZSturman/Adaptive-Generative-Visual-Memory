@@ -1,0 +1,4 @@
+include CHANGELOG.md
+graft tests
+graft memories
+global-exclude __pycache__ *.py[cod]
