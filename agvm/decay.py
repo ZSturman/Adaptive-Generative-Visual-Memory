@@ -390,8 +390,9 @@ class _Forgetter:
                 through = np.prod(1 - self.W[sorted(on)], axis=0) if on else through
                 left = [i for i in fixed if i not in on]
                 options = [(1e9 - k, 0, i) for k, i in enumerate(left)]
-            if version + 1 < len(self.bases) and not (fixed is not None and not options == []
-                                                      and len(on) < n // 2):
+            # The baselines rank layers only; they restore the base from halfway on.
+            base_may_grow = fixed is None or not options or len(on) >= n // 2
+            if version + 1 < len(self.bases) and base_may_grow:
                 nxt = self.bases[version + 1]
                 d = through[:, None] * (nxt.rgb - base)
                 gain = now - self.model.cost(gap + d)
