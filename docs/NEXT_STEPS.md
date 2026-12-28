@@ -28,7 +28,7 @@ Current state: CLI / analysis software; earlier REVIEW REQUIRED. Startup observa
 
 ### Evidence and expected outcomes
 
-- [app startup audit](<~/Workspace/Projects/APP_LAUNCH_AUDIT.md>) and [candidate flow plan](<~/Workspace/Projects/APP_FLOW_PLAN.md>).
+- Current project findings and task links: [project reconciliation](WORKSPACE_RECONCILIATION.md).
 - Rerun the README install/start sequence; expected result is its described UI/service or the same recorded blocker until repaired.
 - Then perform the bounded canonical next action, keeping fixtures isolated.
 - Product purpose, duplicate/consolidation decisions and any archive request need user judgment; no archive/publication was performed.
