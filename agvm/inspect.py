@@ -11,13 +11,13 @@ runtime dependency stays Pillow.
 
 from __future__ import annotations
 
-import os
 from collections import defaultdict, deque
-from typing import Dict, List, Tuple
+from typing import Dict, List, Optional, Tuple
 
 import numpy as np
-from PIL import Image, ImageDraw, ImageFont
+from PIL import Image, ImageDraw
 
+from .fonts import load_font
 from .memory import Memory
 
 
@@ -32,6 +32,9 @@ TYPE_COLORS: Dict[str, Tuple[int, int, int]] = {
     "square_wave":     (220, 210, 235),
     "dot_grid":        (200, 220, 235),
     "gaussian_blob":   (235, 200, 215),
+    "ellipse":         (200, 225, 235),
+    "triangle":        (205, 235, 210),
+    "rectangle":       (235, 215, 195),
     "gaussian_blob_3d": (210, 180, 240),
     "low_freq_field":  (210, 210, 210),
     "residual_field":  (225, 195, 195),
@@ -43,22 +46,6 @@ BG_COLOR = (250, 250, 250)
 TEXT_COLOR = (20, 20, 20)
 EDGE_COLOR = (120, 120, 120)
 EVIDENCE_EDGE_COLOR = (215, 130, 50)
-
-
-def _load_font(size: int = 12) -> ImageFont.ImageFont:
-    candidates = [
-        "/System/Library/Fonts/Supplemental/Helvetica.ttc",
-        "/System/Library/Fonts/Helvetica.ttc",
-        "/Library/Fonts/Arial.ttf",
-        "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf",
-    ]
-    for path in candidates:
-        if os.path.exists(path):
-            try:
-                return ImageFont.truetype(path, size)
-            except OSError:
-                continue
-    return ImageFont.load_default()
 
 
 def _layer_assign(memory: Memory) -> Dict[str, int]:
@@ -108,14 +95,26 @@ def render_dag_diagram(
     row_gap: int = 24,
     margin: int = 24,
     font_size: int = 12,
+    max_nodes: Optional[int] = None,
 ) -> np.ndarray:
-    """Render a labeled DAG diagram as an RGB ``H x W x 3`` uint8 array."""
+    """Render a labeled DAG diagram as an RGB ``H x W x 3`` uint8 array.
+
+    With ``max_nodes`` only the nodes closest to the root are drawn (concept
+    labels always are) and a note says how many were left out.
+    """
     depth = _layer_assign(memory)
+    total = len(depth)
+    if max_nodes is not None and total > max_nodes:
+        labels = [n for n in depth if memory.nodes[n].type == "interpretation"]
+        near = sorted((n for n in depth if n not in labels), key=lambda n: depth[n])
+        shown = set(near[:max(1, max_nodes - len(labels))]) | set(labels)
+        depth = {n: d for n, d in depth.items() if n in shown}
     # group nodes per layer; preserve insertion order from memory.nodes for
     # determinism across runs.
     layers: Dict[int, List[str]] = defaultdict(list)
     for nid in memory.nodes:
-        layers[depth[nid]].append(nid)
+        if nid in depth:
+            layers[depth[nid]].append(nid)
 
     n_layers = max(layers) + 1
     max_in_layer = max(len(layers[i]) for i in range(n_layers))
@@ -126,7 +125,7 @@ def render_dag_diagram(
 
     img = Image.new("RGB", (width, height), BG_COLOR)
     draw = ImageDraw.Draw(img)
-    font = _load_font(font_size)
+    font = load_font(font_size)
 
     # Compute box positions.
     pos: Dict[str, Tuple[int, int]] = {}
@@ -142,14 +141,14 @@ def render_dag_diagram(
     # Draw rendering edges first so boxes paint over arrowheads.
     for nid, node in memory.nodes.items():
         for c in node.children:
-            if c not in pos:
+            if nid not in pos or c not in pos:
                 continue
             _arrow(draw, pos[nid], pos[c], box_w, box_h,
                    color=EDGE_COLOR, dashed=False)
 
     # Interpretation -> evidence dashed edges.
     for nid, node in memory.nodes.items():
-        if node.type != "interpretation":
+        if node.type != "interpretation" or nid not in pos:
             continue
         for eid in node.evidence:
             if eid not in pos:
@@ -181,6 +180,8 @@ def render_dag_diagram(
                            fill=(20, 80, 160), outline=(20, 80, 160))
             draw.text((bx0 + 3, by0 + 1), badge, fill=(255, 255, 255), font=font)
 
+    if len(pos) < total:
+        draw.text((margin, 6), f"{len(pos)} of {total} nodes shown", fill=TEXT_COLOR, font=font)
     return np.asarray(img, dtype=np.uint8)
 
 

@@ -24,7 +24,7 @@ from typing import Callable, Dict, Tuple
 
 import numpy as np
 
-from .frame import FrameTransform
+from . import shapes
 
 
 RGB = np.ndarray          # (H, W, 3) float64 in [0, 1]
@@ -88,55 +88,63 @@ def render_radial_gradient(node, memory, X, Y, _render):
     return np.clip(rgb, 0.0, 1.0), _ones_alpha(X)
 
 
-def render_axis_threshold(node, memory, X, Y, _render):
-    axis = node.params["axis"]
-    t = float(node.params["t"])
-    coord = X if axis == "x" else Y
-    mask_pos = coord >= t            # children[0]
+def _pixel(nx: float, ny: float, X, Y) -> float:
+    """Size of one output pixel measured along the direction (nx, ny)."""
+    cx, cy, rx, ry = shapes.pixel_steps(X, Y)
+    return max(float(np.hypot(nx * cx + ny * cy, nx * rx + ny * ry)), 1e-9)
+
+
+def _split(node, proj, cut, pixel, X, Y, _render):
+    """Blend child 0 (``proj >= cut``) with child 1 across one pixel."""
+    m = np.clip(0.5 + (proj - cut) / pixel, 0.0, 1.0)
     pos_rgb, pos_a = _render(node.children[0], X, Y)
     neg_rgb, neg_a = _render(node.children[1], X, Y)
-    m = mask_pos[..., None]
-    rgb = np.where(m, pos_rgb, neg_rgb)
-    a = np.where(mask_pos, pos_a, neg_a)
+    pa, na = m * pos_a, (1.0 - m) * neg_a
+    a = pa + na
+    rgb = (pos_rgb * pa[..., None] + neg_rgb * na[..., None]) / np.maximum(a, 1e-12)[..., None]
     return rgb, a
+
+
+def _even_band(phase: np.ndarray, pixel: float) -> np.ndarray:
+    """Anti-aliased indicator of ``floor(phase)`` being even."""
+    frac = phase - np.floor(phase)
+    edge = np.minimum(frac, 1.0 - frac) / max(pixel, 1e-9)
+    inside = np.clip(0.5 + edge, 0.0, 1.0)
+    return np.where(np.floor(phase).astype(np.int64) & 1, 1.0 - inside, inside)
+
+
+def render_axis_threshold(node, memory, X, Y, _render):
+    on_x = node.params["axis"] == "x"
+    pixel = _pixel(1.0, 0.0, X, Y) if on_x else _pixel(0.0, 1.0, X, Y)
+    return _split(node, X if on_x else Y, float(node.params["t"]), pixel, X, Y, _render)
 
 
 def render_line_threshold(node, memory, X, Y, _render):
-    nx = float(node.params["nx"])
-    ny = float(node.params["ny"])
-    c = float(node.params["c"])
-    mask_pos = (nx * X + ny * Y) >= c
-    pos_rgb, pos_a = _render(node.children[0], X, Y)
-    neg_rgb, neg_a = _render(node.children[1], X, Y)
-    m = mask_pos[..., None]
-    rgb = np.where(m, pos_rgb, neg_rgb)
-    a = np.where(mask_pos, pos_a, neg_a)
-    return rgb, a
+    nx, ny = float(node.params["nx"]), float(node.params["ny"])
+    return _split(node, nx * X + ny * Y, float(node.params["c"]),
+                  _pixel(nx, ny, X, Y), X, Y, _render)
+
+
+def _two_color(node, even, X):
+    a = np.asarray(node.params["color_a"], dtype=np.float64)
+    b = np.asarray(node.params["color_b"], dtype=np.float64)
+    return np.clip(b + (a - b) * even[..., None], 0.0, 1.0), _ones_alpha(X)
 
 
 def render_checkerboard(node, memory, X, Y, _render):
-    fx = float(node.params["fx"])
-    fy = float(node.params["fy"])
-    px = float(node.params.get("phase_x", 0.0))
-    py = float(node.params.get("phase_y", 0.0))
-    a = np.asarray(node.params["color_a"], dtype=np.float64)
-    b = np.asarray(node.params["color_b"], dtype=np.float64)
-    parity = (np.floor(fx * X + px).astype(np.int64)
-              + np.floor(fy * Y + py).astype(np.int64)) & 1
-    rgb = np.where(parity[..., None] == 0, a, b)
-    return np.clip(rgb, 0.0, 1.0), _ones_alpha(X)
+    p = node.params
+    fx, fy = float(p["fx"]), float(p["fy"])
+    ex = _even_band(fx * X + float(p.get("phase_x", 0.0)), fx * _pixel(1, 0, X, Y))
+    ey = _even_band(fy * Y + float(p.get("phase_y", 0.0)), fy * _pixel(0, 1, X, Y))
+    return _two_color(node, ex * ey + (1 - ex) * (1 - ey), X)
 
 
 def render_square_wave(node, memory, X, Y, _render):
-    axis = node.params["axis"]
     f = float(node.params["frequency"])
-    phase = float(node.params.get("phase", 0.0))
-    a = np.asarray(node.params["color_a"], dtype=np.float64)
-    b = np.asarray(node.params["color_b"], dtype=np.float64)
-    coord = X if axis == "x" else Y
-    parity = np.floor(f * coord + phase).astype(np.int64) & 1
-    rgb = np.where(parity[..., None] == 0, a, b)
-    return np.clip(rgb, 0.0, 1.0), _ones_alpha(X)
+    on_x = node.params["axis"] == "x"
+    pixel = _pixel(1, 0, X, Y) if on_x else _pixel(0, 1, X, Y)
+    even = _even_band(f * (X if on_x else Y) + float(node.params.get("phase", 0.0)), f * pixel)
+    return _two_color(node, even, X)
 
 
 def render_dot_grid(node, memory, X, Y, _render):
@@ -155,15 +163,18 @@ def render_dot_grid(node, memory, X, Y, _render):
     return np.clip(rgb, 0.0, 1.0), _ones_alpha(X)
 
 
-def render_gaussian_blob(node, memory, X, Y, _render):
-    cx, cy = node.params["center"]
-    sx = max(float(node.params.get("sigma_x", node.params.get("sigma", 0.2))), 1e-6)
-    sy = max(float(node.params.get("sigma_y", node.params.get("sigma", 0.2))), 1e-6)
-    color = _full_rgb(node.params["color"], X)
-    dx = (X - cx) / sx
-    dy = (Y - cy) / sy
-    w = np.exp(-0.5 * (dx * dx + dy * dy))
-    return color, np.clip(w, 0.0, 1.0)
+def _shape_alpha(node, X, Y) -> Alpha:
+    geo = shapes.geometry(node.type, node.params)
+    cov = shapes.coverage(node.type, geo, X, Y, shapes.pixel_steps(X, Y))
+    return np.clip(cov * float(node.params.get("alpha", 1.0)), 0.0, 1.0)
+
+
+def render_shape(node, memory, X, Y, _render):
+    """Ellipse, triangle, rectangle or soft (optionally rotated) blob."""
+    return _full_rgb(node.params["color"], X), _shape_alpha(node, X, Y)
+
+
+render_gaussian_blob = render_shape
 
 
 def render_gaussian_blob_3d(node, memory, X, Y, _render):
@@ -188,7 +199,7 @@ def render_gaussian_blob_3d(node, memory, X, Y, _render):
     return color, np.clip(w, 0.0, 1.0)
 
 
-def _bilinear_upsample(values: np.ndarray, X: np.ndarray, Y: np.ndarray) -> np.ndarray:
+def bilinear_upsample(values: np.ndarray, X: np.ndarray, Y: np.ndarray) -> np.ndarray:
     """Sample a small (h, w, 3) grid at relative coords (X, Y)∈[-1,1]."""
     vh, vw = values.shape[:2]
     # map [-1, 1] to [0, vw-1] / [0, vh-1]
@@ -213,28 +224,19 @@ def _bilinear_upsample(values: np.ndarray, X: np.ndarray, Y: np.ndarray) -> np.n
 
 def render_low_freq_field(node, memory, X, Y, _render):
     values = np.asarray(node.params["values"], dtype=np.float64)
-    rgb = _bilinear_upsample(values, X, Y)
+    rgb = bilinear_upsample(values, X, Y)
     return np.clip(rgb, 0.0, 1.0), _ones_alpha(X)
 
 
 def render_residual_field(node, memory, X, Y, _render):
-    """A residual field is rendered as additive correction with alpha=1.
+    """A small color grid blended over the layers below with weight ``alpha``.
 
-    It is intended to be the *last* (top) child in a composition: the
-    encoder produces values centered around zero so that adding to the
-    composited under-layer corrects toward the target. We implement
-    this here by returning rgb = under-layer + residual. Because the
-    renderer doesn't know the under-layer, residual is encoded as a
-    *signed* delta and we expose it via a plain low-frequency field
-    that the composition adds on top via alpha = 1 of small magnitude.
-
-    For Phase-1 simplicity we treat residual_field as a small RGB
-    correction stored absolutely and applied via alpha-over with a
-    user-controlled blend weight ``alpha``.
+    The built-in encoder does not emit this type; it remains so existing
+    hand-built memories keep rendering.
     """
     values = np.asarray(node.params["values"], dtype=np.float64)
     a = float(node.params.get("alpha", 1.0))
-    rgb = _bilinear_upsample(values, X, Y)
+    rgb = bilinear_upsample(values, X, Y)
     return np.clip(rgb, 0.0, 1.0), np.full(X.shape, a, dtype=np.float64)
 
 
@@ -243,8 +245,22 @@ def render_composition(node, memory, X, Y, _render):
     rgb = np.zeros(X.shape + (3,), dtype=np.float64)
     a = np.zeros(X.shape, dtype=np.float64)
     for child_id in node.children:
-        crgb, ca = _render(child_id, X, Y)
-        rgb, a = alpha_over((rgb, a), (crgb, ca))
+        child = memory.nodes.get(child_id)
+        window = None
+        if child is not None and child.type in shapes.SHAPE_KINDS and not child.frame_transform:
+            # Only touch the pixels a shape can reach.
+            window = shapes.crop(child.type, shapes.geometry(child.type, child.params), X, Y)
+        if window is None:
+            rgb, a = alpha_over((rgb, a), _render(child_id, X, Y))
+            continue
+        Xw = X[window]
+        if Xw.size == 0:
+            continue
+        geo = shapes.geometry(child.type, child.params)
+        ca = shapes.coverage(child.type, geo, Xw, Y[window], shapes.pixel_steps(X, Y))
+        ca = np.clip(ca * float(child.params.get("alpha", 1.0)), 0.0, 1.0)
+        rgb[window], a[window] = alpha_over(
+            (rgb[window], a[window]), (_full_rgb(child.params["color"], Xw), ca))
     return rgb, a
 
 
@@ -273,7 +289,10 @@ REGISTRY: Dict[str, Renderer] = {
     "checkerboard":     render_checkerboard,
     "square_wave":      render_square_wave,
     "dot_grid":         render_dot_grid,
-    "gaussian_blob":    render_gaussian_blob,
+    "gaussian_blob":    render_shape,
+    "ellipse":          render_shape,
+    "triangle":         render_shape,
+    "rectangle":        render_shape,
     "gaussian_blob_3d": render_gaussian_blob_3d,
     "low_freq_field":   render_low_freq_field,
     "residual_field":   render_residual_field,
@@ -295,6 +314,9 @@ BASE_COMPLEXITY: Dict[str, int] = {
     "square_wave":     4,
     "dot_grid":        7,
     "gaussian_blob":   5,
+    "ellipse":         6,
+    "triangle":        7,
+    "rectangle":       6,
     "gaussian_blob_3d": 7,
     "low_freq_field":  16,   # adjusted at encode time for grid size
     "residual_field":  20,

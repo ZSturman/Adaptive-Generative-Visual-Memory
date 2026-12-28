@@ -11,7 +11,6 @@ A small set of samples deliberately have a loose budget — sample 09
 about NOT overfitting; we only require that they encode and render.
 """
 
-import numpy as np
 import pytest
 
 from agvm.compare import mse

@@ -17,7 +17,7 @@ def _run(args, cwd=REPO):
 
 
 def test_cli_encode_render_compare_summary_decay_update(tmp_path):
-    sample = os.path.join(REPO, "sample_images", "01_horizontal_split_blue_green.png")
+    sample = os.path.join(REPO, "agvm", "sample_images", "01_horizontal_split_blue_green.png")
     mem_path = tmp_path / "m.json"
 
     r = _run(["encode", sample, "-o", str(mem_path)])
@@ -60,7 +60,7 @@ def test_cli_encode_render_compare_summary_decay_update(tmp_path):
 
 
 def test_cli_recall_lists(tmp_path):
-    sample = os.path.join(REPO, "sample_images", "03_checkerboard_8x8.png")
+    sample = os.path.join(REPO, "agvm", "sample_images", "03_checkerboard_8x8.png")
     mem_path = tmp_path / "c.json"
     r = _run(["encode", sample, "-o", str(mem_path)])
     assert r.returncode == 0, r.stderr
@@ -71,7 +71,7 @@ def test_cli_recall_lists(tmp_path):
 
 
 def test_cli_inspect(tmp_path):
-    sample = os.path.join(REPO, "sample_images", "01_horizontal_split_blue_green.png")
+    sample = os.path.join(REPO, "agvm", "sample_images", "01_horizontal_split_blue_green.png")
     mem_path = tmp_path / "m.json"
     r = _run(["encode", sample, "-o", str(mem_path)])
     assert r.returncode == 0, r.stderr
@@ -88,7 +88,7 @@ def test_cli_gallery(tmp_path):
     mems = tmp_path / "mems"
     samples.mkdir()
     mems.mkdir()
-    src_dir = os.path.join(REPO, "sample_images")
+    src_dir = os.path.join(REPO, "agvm", "sample_images")
     chosen = ("01_horizontal_split_blue_green.png", "05_linear_gradient_left_right.png")
     for name in chosen:
         (samples / name).write_bytes((open(os.path.join(src_dir, name), "rb").read()))
@@ -104,7 +104,7 @@ def test_cli_gallery(tmp_path):
 
 
 def test_cli_recall_with_concepts(tmp_path):
-    sample = os.path.join(REPO, "sample_images", "07_tree_like_nested_scene.png")
+    sample = os.path.join(REPO, "agvm", "sample_images", "07_tree_like_nested_scene.png")
     mem_path = tmp_path / "m.json"
     r = _run(["encode", sample, "-o", str(mem_path)])
     assert r.returncode == 0, r.stderr

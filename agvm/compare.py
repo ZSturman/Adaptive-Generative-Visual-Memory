@@ -28,8 +28,23 @@ def psnr(a: np.ndarray, b: np.ndarray) -> float:
     return float(10.0 * np.log10(1.0 / err))
 
 
-def ssim_lite(a: np.ndarray, b: np.ndarray, window: int = 7) -> float:
-    """A simple, dependency-free SSIM approximation (luminance only).
+def ssim(a: np.ndarray, b: np.ndarray, sigma: float = 1.5) -> float:
+    """Mean structural similarity on luminance (Gaussian window, Wang et al. 2004)."""
+    from .importance import blur
+    lum = np.array([0.299, 0.587, 0.114])
+    a, b = (x @ lum if x.ndim == 3 else x for x in (_to_float(a), _to_float(b)))
+    if a.shape != b.shape:
+        raise ValueError(f"shape mismatch: {a.shape} vs {b.shape}")
+    ma, mb = blur(a, sigma), blur(b, sigma)
+    va, vb = blur(a * a, sigma) - ma * ma, blur(b * b, sigma) - mb * mb
+    cov = blur(a * b, sigma) - ma * mb
+    c1, c2 = 0.01 ** 2, 0.03 ** 2
+    s = ((2 * ma * mb + c1) * (2 * cov + c2)) / ((ma * ma + mb * mb + c1) * (va + vb + c2))
+    return float(s.mean())
+
+
+def ssim_lite(a: np.ndarray, b: np.ndarray) -> float:
+    """Global (single-window) SSIM. Kept for 0.1 callers; prefer :func:`ssim`.
 
     This is not full SSIM; it's a coarse mean/variance similarity that
     we use as a sanity check, not a publication-grade metric.
@@ -52,6 +67,7 @@ def compare_images(target: np.ndarray, reconstruction: np.ndarray) -> Dict[str, 
     return {
         "mse": mse(target, reconstruction),
         "psnr": psnr(target, reconstruction),
+        "ssim": ssim(target, reconstruction),
         "ssim_lite": ssim_lite(target, reconstruction),
     }
 
