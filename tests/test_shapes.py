@@ -141,3 +141,21 @@ def test_shape_memory_round_trips(tmp_path):
 def test_bad_encode_options(kwargs):
     with pytest.raises(ValueError):
         encode_image(scene(24), **kwargs)
+
+
+@pytest.mark.parametrize("kind", SHAPE_KINDS)
+def test_windowed_scoring_equals_whole_grid(kind, monkeypatch):
+    """Cropping is an optimization only; it must not change any score."""
+    from agvm.shapefit import Canvas
+    rng = np.random.default_rng(4)
+    target, base = rng.random((40, 60, 3)), rng.random((40, 60, 3))
+    canvas = Canvas(target, base, rng.random((40, 60)) + 0.1, [])
+    geo = np.asarray(GEO[kind], float) * 0.4 + rng.normal(0, 0.01, (6, len(GEO[kind])))
+    if kind != "triangle":
+        geo[:, 2:4] = np.abs(geo[:, 2:4]) * (0.3 if kind == "gaussian_blob" else 1)
+    assert not isinstance(canvas.window(kind, geo), slice)
+    color, gain = canvas.score(kind, geo, np.ones(6))
+    monkeypatch.setattr(canvas, "window", lambda *a: slice(None))
+    full_color, full_gain = canvas.score(kind, geo, np.ones(6))
+    assert np.allclose(color, full_color, atol=1e-4)
+    assert np.allclose(gain, full_gain, rtol=1e-3, atol=1e-7)

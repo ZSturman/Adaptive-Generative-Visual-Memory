@@ -69,6 +69,7 @@ class Canvas:
         self.px = max(2.0 / self.w, 2.0 / self.h)
         self.X = X.ravel().astype(np.float32)
         self.Y = Y.ravel().astype(np.float32)
+        self.index = np.arange(self.w * self.h).reshape(self.h, self.w)
         self.t = target.reshape(-1, 3).astype(np.float32)
         self.base = base.reshape(-1, 3).astype(np.float32)
         wt = np.ones(self.t.shape[0]) if weight is None else weight.ravel()
@@ -76,13 +77,43 @@ class Canvas:
         self.norm = 1.0 / (3.0 * self.t.shape[0])
         self.repaint(shapes)
 
-    def cover(self, kind: str, geo: np.ndarray) -> np.ndarray:
+    def window(self, kind: str, geo: np.ndarray):
+        """Flat indices of the pixels that any of these shapes can touch.
+
+        Returns ``slice(None)`` when cropping would not save much. Working
+        on the window gives the same sums as the whole grid, far sooner.
+        """
+        if kind == "triangle":
+            xs, ys = geo[:, 0::2], geo[:, 1::2]
+            x0, x1, y0, y1 = xs.min(), xs.max(), ys.min(), ys.max()
+        else:
+            box = np.array([bounds(kind, g) for g in geo])
+            x0, x1 = box[:, 0].min(), box[:, 1].max()
+            y0, y1 = box[:, 2].min(), box[:, 3].max()
+        c0 = max(0, int(np.floor((x0 + 1) * self.w / 2)) - 2)
+        c1 = min(self.w, int(np.ceil((x1 + 1) * self.w / 2)) + 2)
+        r0 = max(0, int(np.floor((y0 + 1) * self.h / 2)) - 2)
+        r1 = min(self.h, int(np.ceil((y1 + 1) * self.h / 2)) + 2)
+        if (c1 - c0) * (r1 - r0) > 0.7 * self.index.size:
+            return slice(None)
+        return self.index[r0:max(r0, r1), c0:max(c0, c1)].ravel()
+
+    def cover(self, kind: str, geo: np.ndarray, at=slice(None)) -> np.ndarray:
         return coverage(kind, geo[:, None, :].astype(np.float32),
-                        self.X, self.Y, self.steps).astype(np.float32)
+                        self.X[at], self.Y[at], self.steps).astype(np.float32)
+
+    def weights(self, shapes: Sequence[Shape]) -> np.ndarray:
+        """Opacity of every shape at every pixel, ``(n, P)``."""
+        W = np.zeros((len(shapes), self.X.size), np.float32)
+        for row, s in zip(W, shapes):
+            at = self.window(s.type, s.geo[None])
+            row[at] = s.alpha * self.cover(s.type, s.geo[None], at)[0]
+        return W
 
     def paint(self, s: Shape) -> None:
-        a = (s.alpha * self.cover(s.type, s.geo[None])[0])[:, None]
-        self.p = self.p * (1 - a) + s.color.astype(np.float32) * a
+        at = self.window(s.type, s.geo[None])
+        a = (s.alpha * self.cover(s.type, s.geo[None], at)[0])[:, None]
+        self.p[at] = self.p[at] * (1 - a) + s.color.astype(np.float32) * a
 
     def repaint(self, shapes: Sequence[Shape]) -> None:
         self.p = self.base.copy()
@@ -94,8 +125,10 @@ class Canvas:
 
     def score(self, kind: str, geo: np.ndarray, alpha: np.ndarray):
         """Closed-form best color and error reduction for each proposal."""
-        W = self.cover(kind, geo) * alpha[:, None].astype(np.float32)
-        d, p, wt = self.t - self.p, self.p, self.wt[:, None]
+        at = self.window(kind, geo)
+        W = self.cover(kind, geo, at) * alpha[:, None].astype(np.float32)
+        p, wt = self.p[at], self.wt[at][:, None]
+        d = self.t[at] - p
         A = W @ (wt * np.concatenate([d, (d * p).sum(1, keepdims=True)], 1))
         B = (W * W) @ (wt * np.concatenate([p, (p * p).sum(1, keepdims=True),
                                             np.ones_like(wt)], 1))
@@ -205,7 +238,7 @@ def fit_shapes(
     def resolve(cv: Canvas) -> None:
         if not shapes:
             return
-        W = np.concatenate([s.alpha * cv.cover(s.type, s.geo[None]) for s in shapes])
+        W = cv.weights(shapes)
         cols = solve_colors(cv.t, cv.base, W, np.stack([s.color for s in shapes]), cv.wt)
         for s, c in zip(shapes, cols):
             s.color = c
@@ -298,7 +331,7 @@ def fit_shapes(
 def _polish(shapes: List[Shape], cv: Canvas, rng, amount: float, tries: int = 24) -> None:
     """Re-tune every shape's geometry with all the others held in place."""
     n, P = len(shapes), cv.t.shape[0]
-    W = np.concatenate([s.alpha * cv.cover(s.type, s.geo[None]) for s in shapes])
+    W = cv.weights(shapes)
     # Everything painted above layer i acts as  over[i] + through[i] * below.
     through = np.ones((n + 1, P), np.float32)
     over = np.zeros((n + 1, P, 3), np.float32)
@@ -307,16 +340,17 @@ def _polish(shapes: List[Shape], cv: Canvas, rng, amount: float, tries: int = 24
         over[i] = over[i + 1] + (through[i + 1] * a)[:, None] * c
         through[i] = through[i + 1] * (1 - a)
     below = cv.base.copy()
-    wt = cv.wt
     for i, s in enumerate(shapes):
-        T = through[i + 1]
-        d = cv.t - over[i + 1] - T[:, None] * below          # error without this layer
         geo = np.concatenate([s.geo[None], _perturb(rng, s.type, s.geo, tries, amount, cv.px)])
-        w = cv.cover(s.type, geo) * s.alpha
+        at = cv.window(s.type, geo)
+        T, under, wt = through[i + 1][at], below[at], cv.wt[at]
+        d = cv.t[at] - over[i + 1][at] - T[:, None] * under  # error without this layer
+        w = cv.cover(s.type, geo, at) * s.alpha
         A = w @ ((wt * T)[:, None] * np.concatenate(
-            [d, (d * below).sum(1, keepdims=True)], 1))
+            [d, (d * under).sum(1, keepdims=True)], 1))
         B = (w * w) @ ((wt * T * T)[:, None] * np.concatenate(
-            [below, (below * below).sum(1, keepdims=True), np.ones((P, 1), np.float32)], 1))
+            [under, (under * under).sum(1, keepdims=True),
+             np.ones((len(T), 1), np.float32)], 1))
         S = A[:, :3] + B[:, :3]
         den = np.maximum(B[:, 4], 1e-6)
         col = np.clip(S / den[:, None], 0.0, 1.0)
@@ -324,9 +358,10 @@ def _polish(shapes: List[Shape], cv: Canvas, rng, amount: float, tries: int = 24
         j = int(np.argmax(gain))
         if B[j, 4] > 1e-3 and gain[j] > gain[0]:
             s.geo, s.color = geo[j], col[j].astype(np.float64)
-            W[i] = w[j]
-        a = W[i][:, None]
-        below = below * (1 - a) + s.color.astype(np.float32) * a
+        else:
+            j = 0
+        a = w[j][:, None]
+        below[at] = under * (1 - a) + s.color.astype(np.float32) * a
     cv.repaint(shapes)
 
 
@@ -352,7 +387,7 @@ def _prune(shapes: List[Shape], cv: Canvas, lam: float) -> None:
     for _ in range(3):
         if len(shapes) < 2:
             return
-        W = np.concatenate([s.alpha * cv.cover(s.type, s.geo[None]) for s in shapes])
+        W = cv.weights(shapes)
         C = np.stack([s.color for s in shapes]).astype(np.float32)
         r = cv.p - cv.t
         drop = []
