@@ -1,35 +1,32 @@
 # Next steps
 
+## Releasing 0.2.0a1 (needs the maintainer's PyPI account)
 
+1. On [PyPI](https://pypi.org/manage/account/publishing/) and, for a rehearsal, on [TestPyPI](https://test.pypi.org/manage/account/publishing/), add a pending publisher: project `agvm`, owner `ZSturman`, repository `Adaptive-Generative-Visual-Memory`, workflow `publish-pypi.yml`, environment `pypi` (or `testpypi`). The GitHub environments exist already.
+2. Rehearse: `gh workflow run publish-pypi.yml -f ref=main -f index=testpypi`
+3. Release: `git tag v0.2.0a1 && git push origin v0.2.0a1`. The tag runs the tests, builds, and publishes.
 
-<!-- WORKSPACE-VERIFICATION:START -->
-## Workspace verification continuation — 2026-10-05
+## Worth doing next
 
-Current state: CLI / analysis software; earlier REVIEW REQUIRED. Startup observations and commands are in [README](<../README.md>).
+- **Run the small study with people** in [EVALUATION.md](EVALUATION.md).
+- **Soften shapes as they are forgotten.** Blur of equal error keeps the subject recognizable longer. Letting shapes lose their edges before they vanish might close that gap, and the test to check it exists.
+- **Find subjects automatically**, as an optional extra. Labels protect parts but do not yet help recognition.
+- **SVG export**, so memories open in drawing tools.
+- **More speed.** See the list in [BENCHMARKS.md](BENCHMARKS.md#speed).
 
-### Completed
+## Known open points
 
-- Reviewed the retained project inventory and earlier validation evidence.
-- Added current install/start instructions and preserved existing documentation.
-- Saved available real startup screenshots in `docs/images/`; failed targets retain diagnostic evidence.
-- Better Workspace task IDs below use its canonical service records.
+- Importance models are nearly tied on average ([benchmarks](BENCHMARKS.md)).
+- Color + depth encoding is a prototype and has only been tested on synthetic scenes.
 
-### Remaining work
+---
 
-- **Adaptive Generative Visual Memory — Unblock tests validation in .** (`51a5103e-4c51-54fb-912a-bca740f5386f`; AGENT).
-  Codex: At ., investigate pytest is not installed in the available project interpreter; rerun the recorded tests command.
-- **Adaptive Generative Visual Memory — Confirm the smallest useful result described in README.md** (`963ff77a-44d4-5916-a7d6-ac6fa66d0a30`; USER + AGENT).
-  Codex: Summarize the implemented flow and unfinished boundaries from the current source and audit results.
-  User: Choose the intended acceptance scenario and confirm the feature boundary.
-- **Adaptive Generative Visual Memory — Establish an isolated initialization check for __init__.py** (`2b020b86-b0d3-57c8-b6e9-8d307a87b64e`; AGENT).
-  Codex: Inspect agvm/__init__.py for startup side effects and required configuration. Add or run a dry-run/help/temporary-fixture initialization check that cannot mutate Workspace data or external services, and document its expected output.
+## Reconciliation record
 
-### Evidence and expected outcomes
+An audit of the project in October 2026 left three open findings. Their state in 0.2.0a1:
 
-- [app startup audit](<~/Workspace/Projects/APP_LAUNCH_AUDIT.md>) and [candidate flow plan](<~/Workspace/Projects/APP_FLOW_PLAN.md>).
-- Rerun the README install/start sequence; expected result is its described UI/service or the same recorded blocker until repaired.
-- Then perform the bounded canonical next action, keeping fixtures isolated.
-- Product purpose, duplicate/consolidation decisions and any archive request need user judgment; no archive/publication was performed.
-
-<!-- WORKSPACE-VERIFICATION:END -->
-
+| Finding | State |
+|---|---|
+| Tests could not run because `pytest` was missing from the environment | Resolved. The environment is rebuilt from `pyproject.toml`, and CI runs the suite on every pull request |
+| Importing `agvm` had not been checked for side effects | Resolved. Importing defines functions only. A test runs `agvm validate` from an empty folder and confirms that it writes nothing |
+| The smallest useful result was not agreed | Proposed: encode a photo, forget half of it, and still recognize the scene. The [benchmarks](BENCHMARKS.md) show how far that holds. The maintainer has the final say |

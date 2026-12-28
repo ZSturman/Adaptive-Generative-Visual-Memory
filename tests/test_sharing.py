@@ -5,9 +5,7 @@ Tests cover:
 * hand-built memory with one ``gaussian_blob`` shared via two
   ``composition``-wrapper transforms — renders two distinct regions;
 * round-trip ``save/load`` preserves the share;
-* :func:`agvm.decay.apply_decay` correctly unshares before mutating
-  (so the decayed memory is renderable, every parent sees the right
-  per-occurrence simplification);
+* :func:`agvm.decay.apply_decay` keeps every occurrence of a shared node;
 * :func:`agvm.canonical.canonicalize_params` is exact for the
   canonicalized primitives (re-applying the transform reproduces the
   original render);
@@ -23,7 +21,6 @@ import tempfile
 import numpy as np
 
 from agvm import canonical, decay
-from agvm.encoder import encode_image
 from agvm.frame import build_grid
 from agvm.io import load_memory, save_memory
 from agvm.memory import Memory, Node
@@ -139,21 +136,15 @@ def test_save_load_preserves_shared_node():
 # 4. decay safely unshares
 
 
-def test_decay_unshares_then_simplifies():
+def test_decay_keeps_sharing_and_keeps_both_occurrences():
+    """Forgetting a little must not lose an occurrence of a shared node."""
     mem = _build_two_blob_dag()
-    # Level 2 (palette quantize) edits per-node colors. If shared, both
-    # occurrences would mutate together; the unshare pass keeps each
-    # occurrence independently simplifiable while the combined render
-    # remains structurally correct.
-    decayed = decay.apply_decay(mem, level=2)
+    decayed = decay.apply_decay(mem, level=1)
     assert validate(decayed) == []
-    # After decay, no node should be shared.
-    assert summarize(decayed)["shared_nodes"] == 0
-    # Render still produces two distinct red regions.
+    assert decayed.total_complexity() <= mem.total_complexity()
     img = render_memory(decayed, size=(64, 64))
-    H, W = img.shape[:2]
-    assert img[H // 2, int(0.3 * W), 0] > 100
-    assert img[H // 2, int(0.7 * W), 0] > 100
+    assert img[32, int(0.3 * 64), 0] > 100
+    assert img[32, int(0.7 * 64), 0] > 100
 
 
 # ---------------------------------------------------------------------------
@@ -177,14 +168,10 @@ def test_canonicalize_params_round_trip_for_blob():
     X, Y = build_grid(48, 48)
     Xl, Yl = ft.to_local(X, Y)
 
-    class _Fake:
-        params = original_params
-
-    class _FakeC:
-        params = cparams
-
-    rgb_o, a_o = render_gaussian_blob(_Fake(), None, X, Y, lambda *a, **k: None)
-    rgb_c, a_c = render_gaussian_blob(_FakeC(), None, Xl, Yl, lambda *a, **k: None)
+    full = Node(id="a", type="gaussian_blob", params=original_params)
+    canon = Node(id="b", type="gaussian_blob", params=cparams)
+    rgb_o, a_o = render_gaussian_blob(full, None, X, Y, lambda *a, **k: None)
+    rgb_c, a_c = render_gaussian_blob(canon, None, Xl, Yl, lambda *a, **k: None)
     assert np.allclose(rgb_o, rgb_c, atol=1e-12)
     assert np.allclose(a_o, a_c, atol=1e-12)
 
@@ -193,25 +180,24 @@ def test_canonicalize_params_round_trip_for_blob():
 # 6. encoder share pass on a synthetic two-blob image
 
 
-def _synth_two_blob_image(size: int = 96,
-                          sigma: float = 0.12) -> np.ndarray:
-    """Background + two identical Gaussian blobs at mirrored positions.
-
-    Phase 2's encoder fits one blob via the residual mechanism, but two
-    is beyond ``--max-residuals 1``. We instead bypass the encoder and
-    construct a target where the share pass will recognize the
-    repetition once we feed both blobs in via repeated residual fits.
-    Because the encoder may pick only one residual blob, this test
-    asserts only that *if* the encoder produces two blobs they share —
-    and falls back to a hand-built memory check otherwise.
-    """
+def _synth_blobs(size: int, centers, sigma: float = 0.12) -> np.ndarray:
     X, Y = build_grid(size, size)
-    bg = np.full((size, size, 3), 0.15, dtype=np.float64)
-    color = np.array([0.85, 0.25, 0.25])
-    for cx, cy in ((-0.4, 0.0), (0.4, 0.0)):
-        g = np.exp(-((X - cx) ** 2 + (Y - cy) ** 2) / (2.0 * sigma * sigma))
-        bg = bg + g[..., None] * (color - bg)
-    return (np.clip(bg, 0.0, 1.0) * 255.0 + 0.5).astype(np.uint8)
+    img = np.full((size, size, 3), 0.15)
+    for cx, cy in centers:
+        g = np.exp(-((X - cx) ** 2 + (Y - cy) ** 2) / (2.0 * sigma * sigma))[..., None]
+        img = img + g * (np.array([0.85, 0.25, 0.25]) - img)
+    return (np.clip(img, 0.0, 1.0) * 255.0 + 0.5).astype(np.uint8)
+
+
+def test_encoder_shares_repeated_objects_by_itself():
+    """0.1 never produced a shared node from an actual image."""
+    from agvm.encoder import encode_image
+    img = _synth_blobs(96, [(-0.5, -0.5), (0.5, -0.4), (-0.4, 0.5), (0.5, 0.5)])
+    mem = encode_image(img, mode="shapes")
+    assert mem.metrics["shared_nodes"] >= 1, mem.metrics
+    assert mem.metrics["share"]["complexity_saved"] > 0
+    assert mem.metrics["psnr"] > 30
+    assert encode_image(img, mode="shapes", share=False).metrics["shared_nodes"] == 0
 
 
 def test_encoder_share_pass_collapses_identical_blobs():
@@ -220,7 +206,7 @@ def test_encoder_share_pass_collapses_identical_blobs():
     via composition wrappers. We invoke the share pass directly to keep
     the test deterministic (the top-down encoder may or may not reach
     two-blob scenarios depending on residual budget)."""
-    from agvm.encoder import _share_pass
+    from agvm.sharing import share_pass
 
     # Build a memory with two distinct gaussian_blob nodes that share
     # canonical-form params (same color & sigma) but different centers.
@@ -245,11 +231,11 @@ def test_encoder_share_pass_collapses_identical_blobs():
     before_complexity = mem.total_complexity()
     before_render = render_memory(mem, size=(64, 64))
 
-    target = _synth_two_blob_image(96)
+    target = _synth_blobs(96, [(-0.4, 0.0), (0.4, 0.0)])
     # Render at target size for the MDL gate.
     target_full = target.astype(np.float64) / 255.0
 
-    summary = _share_pass(mem, target_full, lam=1e-4)
+    summary = share_pass(mem, target_full, lam=1e-4)
     assert summary["merges"] >= 1, summary
     # Exactly one of the two blob ids should survive; the other is GC'd.
     surviving_blobs = [nid for nid, n in mem.nodes.items()

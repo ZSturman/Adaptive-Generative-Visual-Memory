@@ -11,7 +11,7 @@ from __future__ import annotations
 
 from typing import Any, Dict, List, Optional
 
-from .memory import Memory, Node
+from .memory import Memory
 
 
 def add_interpretation(

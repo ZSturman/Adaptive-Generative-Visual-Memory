@@ -1,6 +1,6 @@
 """Shared pytest fixtures: cache the encoded sample memories once.
 
-Encoding is the dominant test cost (~70s for all 12 samples). We encode
+Encoding dominates the test cost. We encode
 each sample once per test session and reuse the resulting Memory across
 tests via session-scoped fixtures.
 """
@@ -14,12 +14,13 @@ from typing import Dict
 
 import pytest
 
-from agvm.encoder import encode_image, load_image_rgb
+from agvm.encoder import encode_image
+from agvm.images import load_image_rgb
 from agvm.memory import Memory
 
 
 REPO = Path(__file__).resolve().parent.parent
-SAMPLES = REPO / "sample_images"
+SAMPLES = REPO / "agvm" / "sample_images"
 
 
 @pytest.fixture(scope="session")
@@ -39,7 +40,7 @@ def encoded() -> Dict[str, Memory]:
     for name in sorted(os.listdir(SAMPLES)):
         if not name.lower().endswith(".png"):
             continue
-        out[name] = encode_image(str(SAMPLES / name))
+        out[name] = encode_image(str(SAMPLES / name), mode="structure")
     return out
 
 

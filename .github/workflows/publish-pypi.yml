@@ -1,9 +1,10 @@
-# Publishes to PyPI with trusted publishing (no stored token). Free: public-repo
-# GitHub Actions minutes and PyPI uploads cost nothing. Runs only on version tags
-# or by hand, never on ordinary pushes.
-# One-time setup on pypi.org → Account → Publishing → "Add a new pending publisher":
-#   PyPI project: agvm   Owner: ZSturman   Repository: Adaptive-Generative-Visual-Memory
-#   Workflow: publish-pypi.yml    Environment: pypi
+# Publishes with trusted publishing: no stored tokens, no cost.
+#   * pushing a version tag (v0.2.0a1) publishes to PyPI
+#   * running it by hand publishes any tag or commit to TestPyPI or PyPI
+# One-time setup by the account owner, on https://pypi.org/manage/account/publishing/
+# and https://test.pypi.org/manage/account/publishing/ -> "Add a new pending publisher":
+#   Project: agvm   Owner: ZSturman   Repository: Adaptive-Generative-Visual-Memory
+#   Workflow: publish-pypi.yml   Environment: pypi (on PyPI) or testpypi (on TestPyPI)
 name: Publish to PyPI
 on:
   push:
@@ -11,29 +12,61 @@ on:
   workflow_dispatch:
     inputs:
       ref:
-        description: Tag or commit to publish (e.g. v0.1.0)
+        description: Tag or commit to publish (e.g. v0.2.0a1)
         required: true
+      index:
+        description: Where to publish
+        type: choice
+        options: [testpypi, pypi]
+        default: testpypi
 permissions:
   contents: read
 concurrency:
   group: pypi
   cancel-in-progress: false
 jobs:
-  publish:
+  build:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
-    environment:
-      name: pypi
-      url: https://pypi.org/p/agvm
-    permissions:
-      id-token: write
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
         with:
           ref: ${{ inputs.ref || github.ref }}
-      - uses: astral-sh/setup-uv@v5
-      - run: uv build
-      - run: uvx twine check dist/*
-      - name: Smoke-test the wheel in a clean environment
-        run: uv tool run --isolated --from "$(ls dist/*.whl)" agvm --help
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: The tag must match the package version
+        if: github.event_name == 'push'
+        run: |
+          version=$(sed -n 's/^__version__ = "\(.*\)"$/\1/p' agvm/__init__.py)
+          test "v$version" = "$GITHUB_REF_NAME"
+      - run: python -m pip install --upgrade build twine ".[test]"
+      - run: python -m pytest -q
+      - run: python -m build
+      - run: python -m twine check --strict dist/*
+      - name: Use the wheel in a clean environment outside the checkout
+        run: |
+          python -m venv "$RUNNER_TEMP/clean"
+          "$RUNNER_TEMP/clean/bin/pip" install dist/*.whl
+          cd "$RUNNER_TEMP" && clean/bin/agvm validate
+      - uses: actions/upload-artifact@v4
+        with:
+          name: dist
+          path: dist/
+  publish:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment:
+      name: ${{ inputs.index || 'pypi' }}
+      url: ${{ inputs.index == 'testpypi' && 'https://test.pypi.org/p/agvm' || 'https://pypi.org/p/agvm' }}
+    permissions:
+      id-token: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: dist
+          path: dist/
       - uses: pypa/gh-action-pypi-publish@release/v1
+        with:
+          repository-url: ${{ inputs.index == 'testpypi' && 'https://test.pypi.org/legacy/' || 'https://upload.pypi.org/legacy/' }}

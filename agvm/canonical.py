@@ -20,8 +20,8 @@ This module exposes:
   encoder share-pass uses to detect repeated sub-DAGs.
 
 The canonicalization is intentionally per-primitive and conservative.
-Only ``gaussian_blob`` and ``radial_gradient`` currently have a
-non-trivial placement extraction; every other primitive's canonical
+Placed shapes and ``radial_gradient`` have a non-trivial placement
+extraction; every other primitive's canonical
 form is identical to its raw params (modulo quantization). Future
 phases can expand this without changing the share-pass plumbing.
 """
@@ -32,7 +32,7 @@ import hashlib
 import json
 from typing import Any, Dict, List, Optional, Tuple
 
-from .memory import Memory, Node
+from .memory import Memory
 
 
 # Quantization precision for floats inside the structural hash.
@@ -61,7 +61,14 @@ def canonicalize_params(
     Only primitives with an obvious "center" or "offset" parameter get
     placement extraction. Everything else returns ``(params, None)``.
     """
-    if type_ == "gaussian_blob":
+    if type_ == "triangle":
+        pts = params["points"]
+        cx = sum(p[0] for p in pts) / 3.0
+        cy = sum(p[1] for p in pts) / 3.0
+        cp = dict(params)
+        cp["points"] = [[float(p[0]) - cx, float(p[1]) - cy] for p in pts]
+        return cp, {"translate": [float(cx), float(cy)], "scale": [1.0, 1.0], "rotate": 0.0}
+    if type_ in ("gaussian_blob", "ellipse", "rectangle"):
         cx, cy = params["center"]
         cp = dict(params)
         cp["center"] = [0.0, 0.0]

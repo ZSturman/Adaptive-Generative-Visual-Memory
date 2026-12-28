@@ -10,8 +10,7 @@ Convention (documented and used everywhere in this package):
 * All saved geometry is expressed in these units. Saved memories never
   contain pixel widths/heights; reconstruction picks any output size.
 * A node may carry an optional ``frame_transform`` that maps a local
-  child frame into its parent frame. Phase-1 supports translation and
-  per-axis scale; rotation is reserved in the schema for future use.
+  child frame into its parent frame (per-axis scale, rotation, translation).
 """
 
 from __future__ import annotations
@@ -43,21 +42,19 @@ class FrameTransform:
 
     A point ``p_local`` is placed in the parent at::
 
-        p_parent = translate + scale * R(rotate) @ p_local
+        p_parent = translate + R(rotate) @ (scale * p_local)
 
-    For Phase-1 the encoder only emits identity transforms, but the
-    schema and renderer support transforms so nested local structures
-    (e.g. a reusable shape placed at multiple scene locations) compose
-    cleanly later.
+    i.e. scale first, then rotate, then translate. The encoder uses
+    transforms to place shared nodes at several scene locations.
 
-    Phase 4 adds optional ``translate_z`` / ``scale_z`` for 3D memories.
+    ``translate_z`` / ``scale_z`` apply to 3D memories.
     They default to identity (0.0 / 1.0) and are only emitted in
     ``to_dict`` when non-default, so 2D round-trips stay byte-clean.
     """
 
     translate: Tuple[float, float] = (0.0, 0.0)
     scale: Tuple[float, float] = (1.0, 1.0)
-    rotate: float = 0.0  # radians; reserved
+    rotate: float = 0.0  # radians
     translate_z: float = 0.0
     scale_z: float = 1.0
 
@@ -82,6 +79,9 @@ class FrameTransform:
         if self.scale_z == 0:
             raise ValueError("frame scale_z must be nonzero")
         return (z - self.translate_z) / self.scale_z
+
+    def to_parent_z(self, z: float) -> float:
+        return self.translate_z + self.scale_z * z
 
     def to_dict(self) -> dict:
         d = {

@@ -87,7 +87,7 @@ def test_serialization_roundtrip(tmp_path):
     text = p.read_text()
     # spot check JSON shape
     blob = json.loads(text)
-    assert blob["schema_version"] in (1, 2)
+    assert blob["schema_version"] == 3
     assert blob["frame"]["convention"] == "centered_unit_y_down"
 
     rebuilt = load_memory(str(p))

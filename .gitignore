@@ -51,3 +51,7 @@ htmlcov/
 docs/WORKSPACE_RECONCILIATION.*
 docs/APP_FLOW_INDEX.json
 Icon?
+
+# Benchmark corpus (downloaded on demand)
+benchmarks/.corpus/
+demo/dist/

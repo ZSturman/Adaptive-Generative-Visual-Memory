@@ -14,12 +14,16 @@ from dataclasses import dataclass, field
 from typing import Any, Dict, List, Optional
 
 
-SCHEMA_VERSION = 2
-# v1 was 2D-only with implicit ``frame.convention="centered_unit_y_down"``.
-# v2 adds an optional ``dims`` field (2 or 3) and, when ``dims==3``,
-# uses ``convention="centered_unit_cube_z_forward"`` with a unit cube
-# extent. The loader accepts both v1 and v2; v1 files are silently
-# upgraded to v2 with ``dims=2`` and render byte-identically.
+SCHEMA_VERSION = 3
+SUPPORTED_VERSIONS = (1, 2, 3)
+# v1: 2D only. v2: optional ``dims`` (2 or 3) with a unit-cube frame for 3D.
+# v3: ellipse / triangle / rectangle nodes, optional ``rotate`` and ``alpha``
+# on shapes, and default-valued node fields may be omitted. Older files load
+# unchanged and are written back as v3.
+
+
+class MemoryFormatError(ValueError):
+    """The data is not a usable memory."""
 
 
 def new_id(prefix: str = "n") -> str:
@@ -169,25 +173,45 @@ class Memory:
 
     @classmethod
     def from_dict(cls, d: Dict[str, Any]) -> "Memory":
-        ver = int(d.get("schema_version", 1))
-        if ver not in (1, 2):
-            raise ValueError(
-                f"unsupported memory schema version: {ver} "
-                f"(expected 1 or 2)"
-            )
-        # v1 files predate the ``dims`` field and are implicitly 2D.
-        dims = int(d.get("dims", 2))
+        """Build a memory, raising :class:`MemoryFormatError` if unusable."""
+        if not isinstance(d, dict) or "nodes" not in d or "root_id" not in d:
+            raise MemoryFormatError("not an AGVM memory (missing 'nodes' or 'root_id')")
+        try:
+            ver = int(d.get("schema_version", 1))
+            dims = int(d.get("dims", 2))
+            nodes = {nid: Node.from_dict({"id": nid, **nd}) for nid, nd in d["nodes"].items()}
+        except (TypeError, KeyError, AttributeError, ValueError) as exc:
+            raise MemoryFormatError(f"malformed memory: {exc!r}") from exc
+        if ver not in SUPPORTED_VERSIONS:
+            raise MemoryFormatError(
+                f"unsupported memory schema version {ver} (this version reads "
+                f"{', '.join(map(str, SUPPORTED_VERSIONS))})")
         if dims not in (2, 3):
-            raise ValueError(f"unsupported dims: {dims} (expected 2 or 3)")
-        nodes = {nid: Node.from_dict(nd) for nid, nd in d["nodes"].items()}
-        m = cls(
-            root_id=d["root_id"],
-            nodes=nodes,
-            metrics=dict(d.get("metrics", {})),
-            history=list(d.get("history", [])),
-            # Always upgrade to current schema on load so save round-trips
-            # produce a v2 file regardless of source version.
-            schema_version=SCHEMA_VERSION,
-            dims=dims,
-        )
+            raise MemoryFormatError(f"unsupported dims: {dims} (expected 2 or 3)")
+        m = cls(root_id=d["root_id"], nodes=nodes, metrics=dict(d.get("metrics", {})),
+                history=list(d.get("history", [])), schema_version=SCHEMA_VERSION, dims=dims)
+        m.check_graph()
         return m
+
+    def check_graph(self) -> None:
+        """Raise if the render graph is dangling or cyclic."""
+        if self.root_id not in self.nodes:
+            raise MemoryFormatError(f"root node {self.root_id!r} does not exist")
+        done: set = set()
+        stack = [(self.root_id, iter(self.nodes[self.root_id].children))]
+        path = {self.root_id}
+        while stack:
+            nid, kids = stack[-1]
+            for c in kids:
+                if c not in self.nodes:
+                    raise MemoryFormatError(f"node {nid!r} refers to missing child {c!r}")
+                if c in path:
+                    raise MemoryFormatError(f"cycle in memory graph at node {c!r}")
+                if c not in done:
+                    stack.append((c, iter(self.nodes[c].children)))
+                    path.add(c)
+                    break
+            else:
+                stack.pop()
+                path.discard(nid)
+                done.add(nid)

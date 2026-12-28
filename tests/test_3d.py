@@ -2,7 +2,7 @@
 
 Tests cover:
 
-* schema migration (v1 files load as v2 with ``dims=2``);
+* schema migration (v1 files load with ``dims=2``);
 * :class:`FrameTransform` 3D fields round-trip through to_dict/from_dict
   cleanly and keep 2D byte-identity;
 * :func:`render_gaussian_blob_3d` produces the same 2D footprint as
@@ -26,18 +26,18 @@ from agvm.frame import FrameTransform, build_grid, is_identity
 from agvm.io import load_memory, save_memory
 from agvm.memory import Memory, Node, SCHEMA_VERSION
 from agvm.primitives import BASE_COMPLEXITY, REGISTRY
-from agvm.render import render_memory, render_rgbd
+from agvm.render import _collect_3d_leaves, render_memory, render_rgbd
 
 
 # ---------------------------------------------------------------------------
 # 1. schema
 
 
-def test_schema_version_is_v2():
-    assert SCHEMA_VERSION == 2
+def test_schema_version_is_v3():
+    assert SCHEMA_VERSION == 3
 
 
-def test_v1_dict_loads_as_v2_with_dims_2():
+def test_v1_dict_loads_and_is_upgraded_with_dims_2():
     """A hand-rolled v1 dict (no ``dims`` field, ``schema_version=1``)
     must load successfully and behave as a 2D memory."""
     d = {
@@ -57,7 +57,7 @@ def test_v1_dict_loads_as_v2_with_dims_2():
     mem = Memory.from_dict(d)
     assert mem.dims == 2
     # On save, schema is upgraded.
-    assert mem.to_dict()["schema_version"] == 2
+    assert mem.to_dict()["schema_version"] == SCHEMA_VERSION
     assert mem.to_dict()["dims"] == 2
 
 
@@ -95,18 +95,16 @@ def test_gaussian_blob_3d_2d_footprint_matches_2d_blob():
     compositor, not the per-primitive renderer)."""
     X, Y = build_grid(48, 48)
 
-    class _N:
-        params = {"center": [0.1, -0.2], "sigma_x": 0.2, "sigma_y": 0.15,
-                  "color": [0.7, 0.3, 0.1]}
+    a = Node(id="a", type="gaussian_blob", params={"center": [0.1, -0.2], "sigma_x": 0.2, "sigma_y": 0.15,
+                  "color": [0.7, 0.3, 0.1]})
+    b = Node(id="b", type="gaussian_blob_3d", params={
+        "center": [0.1, -0.2, 0.4], "sigma_x": 0.2, "sigma_y": 0.15,
+                  "sigma_z": 0.1, "color": [0.7, 0.3, 0.1]})
 
-    class _N3:
-        params = {"center": [0.1, -0.2, 0.4], "sigma_x": 0.2, "sigma_y": 0.15,
-                  "sigma_z": 0.1, "color": [0.7, 0.3, 0.1]}
-
-    rgb_a, a_a = REGISTRY["gaussian_blob"](_N(), None, X, Y, lambda *a, **k: None)
-    rgb_b, a_b = REGISTRY["gaussian_blob_3d"](_N3(), None, X, Y, lambda *a, **k: None)
+    rgb_a, a_a = REGISTRY["gaussian_blob"](a, None, X, Y, lambda *a, **k: None)
+    rgb_b, a_b = REGISTRY["gaussian_blob_3d"](b, None, X, Y, lambda *a, **k: None)
     assert np.allclose(rgb_a, rgb_b, atol=1e-12)
-    assert np.allclose(a_a, a_b, atol=1e-12)
+    assert np.allclose(a_a, a_b, atol=4e-6)      # 2D blobs are cut off at 5 sigma
 
 
 # ---------------------------------------------------------------------------
@@ -189,20 +187,12 @@ def test_3d_memory_save_load_roundtrip():
 def _synth_rgbd(size: int = 96):
     """Three colored disks at three different depths."""
     X, Y = build_grid(size, size)
-    rgb = np.full((size, size, 3), 0.05, dtype=np.float64)
-    depth = np.full((size, size), -0.9, dtype=np.float64)
     disks = [
         # (cx, cy, r, color, z)
         (-0.4, -0.3, 0.30, [0.9, 0.2, 0.2], -0.4),
         (0.40, -0.20, 0.25, [0.2, 0.8, 0.3], 0.0),
         (0.05, 0.40, 0.35, [0.2, 0.3, 0.9], 0.6),
     ]
-    for cx, cy, r, color, z in disks:
-        m = ((X - cx) ** 2 + (Y - cy) ** 2) <= r * r
-        rgb[m] = np.array(color)
-        # Painter's order: deeper disks paint first, but later disks
-        # overwrite where they overlap, so we emulate near-on-top by
-        # sorting by z ascending then painting:
     rgb_acc = np.full((size, size, 3), 0.05, dtype=np.float64)
     depth_acc = np.full((size, size), -0.9, dtype=np.float64)
     for cx, cy, r, color, z in sorted(disks, key=lambda d: d[4]):
@@ -217,16 +207,20 @@ def test_encode_rgbd_produces_3d_memory():
     rgb_u8, depth = _synth_rgbd(96)
     mem = encode_rgbd(rgb_u8, depth, k=3)
     assert mem.dims == 3
-    blob_count = sum(1 for n in mem.nodes.values()
-                     if n.type == "gaussian_blob_3d")
-    assert blob_count == 3, blob_count
-    # Root is a composition with 3 children sorted far -> near.
+    # A backdrop plane plus k - 1 shapes, sorted far -> near.
     root = mem.nodes[mem.root_id]
-    assert root.type == "composition"
-    zs = [mem.nodes[c].params["center"][2] for c in root.children]
+    assert root.type == "composition" and len(root.children) == 3
+    assert mem.nodes[root.children[0]].type == "constant_color"
+    zs = [leaf[1] for leaf in _collect_3d_leaves(mem, mem.root_id)]
     assert zs == sorted(zs), zs
-    # Reconstruction is at least roughly faithful.
-    assert mem.metrics["mse"] < 0.10, mem.metrics["mse"]
+
+
+def test_encode_rgbd_recovers_a_layered_scene():
+    """0.1 scored about 15 dB and a depth error of 0.5 on this kind of scene."""
+    rgb_u8, depth = _synth_rgbd(96)
+    mem = encode_rgbd(rgb_u8, depth, k=4)
+    assert mem.metrics["psnr"] > 25, mem.metrics
+    assert mem.metrics["depth_mse"] < 0.01, mem.metrics
 
 
 def test_encode_rgbd_round_trip_preserves_depth_metric():

@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from typing import Optional, Tuple
+from typing import Tuple
 
 import numpy as np
 
@@ -41,43 +41,50 @@ def render_memory(memory: Memory, size: Tuple[int, int] = (256, 256)) -> np.ndar
         return rgb
     width, height = size
     X, Y = build_grid(width, height)
-    rgb, _ = render_node(memory, memory.root_id, X, Y)
+    return to_uint8(render_float(memory, X, Y))
+
+
+def to_uint8(rgb: np.ndarray) -> np.ndarray:
     return (np.clip(rgb, 0.0, 1.0) * 255.0 + 0.5).astype(np.uint8)
+
+
+def render_float(memory: Memory, X: np.ndarray, Y: np.ndarray) -> np.ndarray:
+    """Render a 2D memory on a grid, composited over black, as floats."""
+    rgb, a = render_node(memory, memory.root_id, X, Y)
+    return np.clip(rgb, 0.0, 1.0) * a[..., None]
 
 
 # ---------------------------------------------------------------------------
 # Phase 4: 3D-aware rendering with a depth buffer.
 
 
-def _collect_3d_leaves(
-    memory: Memory,
-    node_id: str,
-    z_offset: float = 0.0,
-) -> list:
-    """Walk the DAG and return a list of ``(node_id, effective_z,
-    inherited_ft_chain)`` for every depth-bearing leaf.
+def _collect_3d_leaves(memory: Memory, node_id: str, chain: tuple = ()) -> list:
+    """Return ``(node_id, z, ancestor_transforms)`` for every drawn leaf.
 
-    ``effective_z`` is the leaf's ``params["center"][2]`` plus the sum of
-    ``translate_z`` along its ancestor chain. 2D primitives are returned
-    with ``effective_z = z_offset`` so they paint at their inherited
-    depth (which defaults to 0 for an un-transformed root).
+    ``z`` is the leaf's depth mapped through its own and all ancestor
+    transforms. Leaves without a depth of their own (2D primitives) sit at
+    local ``z = 0``. ``ancestor_transforms`` is ordered root first and
+    excludes the leaf's own transform, which :func:`render_node` applies.
     """
     node = memory.get(node_id)
     ft = FrameTransform.from_dict(node.frame_transform)
-    z_here = z_offset + (ft.translate_z if ft is not None else 0.0)
-    leaves: list = []
+    if node.type == "interpretation":
+        return []
     if node.type == "composition":
-        for cid in node.children:
-            leaves.extend(_collect_3d_leaves(memory, cid, z_here))
-        return leaves
-    # Treat every other node type as a leaf for compositing purposes.
-    if node.type == "gaussian_blob_3d":
-        cz = float(node.params["center"][2])
-        eff_z = z_here + cz
-    else:
-        eff_z = z_here
-    leaves.append((node_id, eff_z))
-    return leaves
+        inner = chain + ((ft,) if ft is not None else ())
+        return [leaf for cid in node.children
+                for leaf in _collect_3d_leaves(memory, cid, inner)]
+    z = float(node.params["center"][2]) if node.type == "gaussian_blob_3d" else 0.0
+    for t in ((ft,) if ft is not None else ()) + tuple(reversed(chain)):
+        z = t.to_parent_z(z)
+    return [(node_id, z, chain)]
+
+
+def render_leaf_3d(memory: Memory, leaf: tuple, X: np.ndarray, Y: np.ndarray):
+    node_id, _, chain = leaf
+    for t in chain:
+        X, Y = t.to_local(X, Y)
+    return render_node(memory, node_id, X, Y)
 
 
 def render_rgbd(
@@ -90,7 +97,7 @@ def render_rgbd(
     """Render a 3D memory to ``(rgb_uint8, depth_float)``.
 
     Algorithm: collect every leaf primitive together with its effective
-    depth ``z`` (own z + ancestor ``translate_z``), sort back-to-front
+    depth ``z`` (own z mapped through all transforms), sort back-to-front
     (smallest z first; ``z=+1`` is closest to viewer), and alpha-over
     each leaf's RGBA contribution. The returned depth buffer records,
     at every pixel, the ``z`` of the most-recently-applied contributor
@@ -104,7 +111,7 @@ def render_rgbd(
     """
     width, height = size
     X, Y = build_grid(width, height)
-    leaves = _collect_3d_leaves(memory, memory.root_id, 0.0)
+    leaves = _collect_3d_leaves(memory, memory.root_id)
     # Stable sort so ties in z preserve declaration order (parent's
     # children list is already a deterministic order).
     leaves.sort(key=lambda t: t[1])
@@ -112,15 +119,14 @@ def render_rgbd(
         np.array(bg, dtype=np.float64).reshape(1, 1, 3),
         (height, width, 3),
     ).copy()
-    out_a = np.zeros((height, width), dtype=np.float64)
     depth = np.full((height, width), np.nan, dtype=np.float64)
-    for node_id, z in leaves:
-        rgb, a = render_node(memory, node_id, X, Y)
+    for leaf in leaves:
+        z = leaf[1]
+        rgb, a = render_leaf_3d(memory, leaf, X, Y)
         # Per-leaf composite (not a tree), so we paint directly onto the
         # accumulator with alpha-over.
         a3 = a[..., None]
         out_rgb = rgb * a3 + out_rgb * (1.0 - a3)
-        out_a = a + out_a * (1.0 - a)
         # Update depth buffer where this leaf is sufficiently opaque.
         mask = a >= alpha_threshold
         depth = np.where(mask, z, depth)

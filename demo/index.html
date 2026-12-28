@@ -1,0 +1,354 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="data:,">
+<title>AGVM: watch a picture be forgotten</title>
+<meta name="description" content="Turn a picture into a small program of shapes, then drag a slider to forget it from the least important detail to a single color.">
+<style>
+:root { color-scheme: light dark; --bg:#eceeed; --panel:#fff; --ink:#1b2422; --dim:#5a6663; --line:#c9cfcd; --mark:#a33b1f; }
+@media (prefers-color-scheme: dark) { :root { --bg:#141918; --panel:#1d2422; --ink:#e6ebe9; --dim:#9aa7a3; --line:#36403d; --mark:#f0896a; } }
+* { box-sizing: border-box; }
+body { margin:0; background:var(--bg); color:var(--ink); font:16px/1.5 ui-sans-serif, system-ui, sans-serif; }
+main { max-width:1080px; margin:0 auto; padding:28px 20px 56px; }
+h1 { font:600 clamp(26px,4vw,38px)/1.15 Georgia, "Iowan Old Style", serif; margin:0 0 6px; text-wrap:balance; }
+p { margin:0; max-width:66ch; color:var(--dim); }
+a { color:inherit; }
+.controls { display:flex; flex-wrap:wrap; gap:10px; align-items:center; margin:22px 0 14px; }
+button, select, .file { font:inherit; color:var(--ink); background:var(--panel); border:1px solid var(--line); border-radius:6px; padding:8px 12px; min-height:42px; cursor:pointer; }
+.file { background:var(--ink); color:var(--bg); border-color:var(--ink); font-weight:600; }
+.file input { position:absolute; opacity:0; width:1px; height:1px; }
+button:disabled, select:disabled { opacity:.5; cursor:default; }
+:focus-visible, .file:focus-within { outline:3px solid var(--mark); outline-offset:2px; }
+button[aria-pressed=true] { border-color:var(--ink); box-shadow:inset 0 0 0 1px var(--ink); }
+.pair { display:grid; grid-template-columns:1fr 1fr; gap:14px; }
+figure { margin:0; min-width:0; }
+canvas { display:block; width:100%; height:auto; background:var(--line); border-radius:3px; }
+figcaption { display:flex; justify-content:space-between; gap:12px; font-size:14px; color:var(--dim); padding-top:6px; font-variant-numeric:tabular-nums; }
+.film { position:relative; margin-top:20px; }
+#strip { height:64px; width:100%; object-fit:cover; border-radius:3px; }
+#labels li .name { overflow-wrap:anywhere; }
+#slider { position:absolute; inset:0; width:100%; height:64px; margin:0; appearance:none; -webkit-appearance:none; background:none; cursor:ew-resize; }
+#slider::-webkit-slider-runnable-track { height:64px; background:none; }
+#slider::-webkit-slider-thumb { -webkit-appearance:none; width:14px; height:76px; margin-top:-6px; border-radius:5px; background:var(--panel); border:3px solid var(--mark); box-shadow:0 1px 5px #0006; }
+#slider::-moz-range-thumb { width:8px; height:70px; border-radius:5px; background:var(--panel); border:3px solid var(--mark); }
+.stage { position:relative; }
+#overlay { position:absolute; inset:0; background:none; cursor:crosshair; touch-action:manipulation; }
+#overlay.area { touch-action:none; }
+.inspect { display:grid; grid-template-columns:1fr 1fr; gap:14px 28px; margin-top:28px; border-top:1px solid var(--line); padding-top:18px; }
+h2 { font-size:17px; margin:0 0 4px; }
+.inspect p { font-size:14px; }
+#labels { list-style:none; margin:10px 0 0; padding:0; }
+#labels li { display:grid; grid-template-columns:minmax(70px,auto) 1fr auto auto; gap:12px; align-items:center; padding:6px 0; border-bottom:1px solid var(--line); font-variant-numeric:tabular-nums; }
+#labels button { min-height:32px; padding:3px 9px; font-size:14px; }
+#labels .bar { height:8px; background:var(--line); border-radius:4px; overflow:hidden; }
+#labels .bar i { display:block; height:100%; background:var(--mark); }
+#labels small { color:var(--dim); font-size:14px; min-width:9.5em; }
+textarea, input[type=text] { font:14px/1.45 ui-monospace, Menlo, monospace; width:100%; color:var(--ink); background:var(--panel); border:1px solid var(--line); border-radius:6px; padding:9px; }
+input[type=text] { font:inherit; width:auto; flex:1 1 140px; min-width:0; min-height:42px; }
+textarea { height:190px; resize:vertical; margin-top:10px; display:block; }
+.ends { display:flex; justify-content:space-between; font-size:14px; color:var(--dim); padding-top:12px; }
+.row { display:flex; flex-wrap:wrap; gap:10px; align-items:center; margin-top:16px; }
+#status { min-height:26px; font-size:15px; }
+#status.bad { color:var(--mark); }
+progress { width:180px; accent-color:var(--mark); vertical-align:middle; }
+.drop main { outline:3px dashed var(--mark); outline-offset:-8px; }
+footer { margin-top:34px; border-top:1px solid var(--line); padding-top:16px; font-size:14px; }
+@media (max-width:760px) { .inspect { grid-template-columns:1fr; } }
+@media (max-width:560px) { .pair { gap:8px; } figcaption { flex-direction:column; gap:0; } }
+</style>
+</head>
+<body>
+<main>
+  <h1>Watch a picture be forgotten</h1>
+  <p>AGVM redraws a picture as a stack of simple shapes, ranks the shapes by how much they matter, and forgets the least important first. Your picture is processed in this tab and is not uploaded.</p>
+
+  <div class="controls">
+    <label class="file">Choose a picture<input id="file" type="file" accept="image/*"></label>
+    <span id="examples" role="group" aria-label="Examples"></span>
+    <label>Detail
+      <select id="detail"><option>sketch</option><option>low</option><option selected>medium</option><option>high</option></select></label>
+  </div>
+  <p id="status" role="status"></p>
+
+  <div class="pair">
+    <figure><canvas id="source" role="img" aria-label="Original picture"></canvas><figcaption><span>Original</span><span id="srcinfo"></span></figcaption></figure>
+    <figure><div class="stage"><canvas id="memory" role="img" aria-label="The memory at the chosen strength"></canvas><canvas id="overlay" aria-hidden="true"></canvas></div><figcaption><span id="label">Memory</span><span id="meminfo"></span></figcaption></figure>
+  </div>
+
+  <div class="film">
+    <canvas id="strip" aria-hidden="true"></canvas>
+    <input id="slider" type="range" min="0" max="24" value="0" aria-label="Forgetting strength">
+  </div>
+  <div class="ends"><span>Full memory</span><span>One color</span></div>
+  <div class="row">
+    <button id="play">Play</button>
+    <button id="png">Save picture</button>
+    <button id="json">Save memory (JSON)</button>
+  </div>
+
+  <div class="inspect">
+    <section aria-labelledby="h-labels">
+      <h2 id="h-labels">Labels</h2>
+      <p>A label is a name attached to some parts. Labeled parts are forgotten later, and the name stays when they are gone. The names were given by a person; AGVM does not recognize objects.</p>
+      <ul id="labels"></ul>
+      <form id="nameform" class="row">
+        <input id="name" type="text" maxlength="40" placeholder="Name the selected parts" aria-label="Name for the selected parts">
+        <button id="addlabel">Add label</button>
+      </form>
+    </section>
+    <section aria-labelledby="h-part">
+      <h2 id="h-part">Parts</h2>
+      <p id="picked" role="status">Click a shape in the memory, or drag across an area.</p>
+      <textarea id="node" spellcheck="false" aria-label="The selected part as JSON" readonly></textarea>
+      <div class="row">
+        <button id="prev" aria-label="Previous part">‹</button><button id="next" aria-label="Next part">›</button>
+        <button id="area" aria-pressed="false">Select an area</button>
+        <button id="apply">Apply edit</button>
+        <button id="remove">Remove</button>
+      </div>
+    </section>
+  </div>
+
+  <footer><p>Importance here means how much of the picture a shape restores. It is not a model of human memory, and this is not image compression: a WebP file of the same size looks far better. Example photos: astronaut (NASA, public domain), cat and coffee (CC0), from the scikit-image collection.</p></footer>
+</main>
+<script>
+const STEPS = 25, $ = id => document.getElementById(id);
+let config, worker, current, job = 0, timer, picked = [], working = false, pending = "";
+
+const canvas = (w, h) => Object.assign(document.createElement("canvas"), { width: w, height: h });
+const picture = (bytes, w, h) => {
+  const c = canvas(w, h);
+  c.getContext("2d").putImageData(new ImageData(new Uint8ClampedArray(bytes), w, h), 0, 0);
+  return c;
+};
+const loadImage = url => new Promise((ok, no) => {
+  const i = new Image(); i.onload = () => ok(i); i.onerror = () => no(new Error("Could not load " + url)); i.src = url;
+});
+async function get(url) {
+  const r = await fetch(url);
+  if (!r.ok) throw new Error("Could not load " + url);
+  return r;
+}
+function paint(id, img, w, h) {
+  const c = $(id); c.width = w; c.height = h; c.getContext("2d").drawImage(img, 0, 0, w, h);
+}
+function status(text, bad = false, value = null) {
+  const s = $("status"); s.textContent = text; s.classList.toggle("bad", bad);
+  if (value !== null) { const p = document.createElement("progress"); p.value = value; p.setAttribute("aria-label", "Progress"); s.append(" ", p); }
+}
+function show(data, keep = false) {     // info from states.py plus source, frames, memory, name, bytes
+  current = data;
+  for (const s of data.states) s.alive = new Set(s.left);
+  picked = keep ? picked.filter(id => data.parts.some(p => p.id === id)) : [];
+  paint("source", data.source, data.w, data.h);
+  $("overlay").width = data.w; $("overlay").height = data.h;
+  $("srcinfo").textContent = `${data.w} × ${data.h}`;
+  const s = $("strip"), n = 12, H = 128, W = Math.round(H * 0.72);
+  s.width = W * n; s.height = H;
+  for (let i = 0; i < n; i++) {
+    const f = data.frames[data.states[Math.round(i * (STEPS - 1) / (n - 1))].frame];
+    const k = Math.max(W / data.w, H / data.h), cw = W / k, ch = H / k;
+    s.getContext("2d").drawImage(f, (data.w - cw) / 2, (data.h - ch) / 2, cw, ch, i * W, 0, W, H);
+  }
+  if (!keep) $("slider").value = 0;
+  step(); pick(picked);
+}
+const state = () => current.states[+$("slider").value];
+function step() {
+  if (!current) return;
+  const s = state(), pct = Math.round(s.strength * 100);
+  paint("memory", current.frames[s.frame], current.w, current.h);
+  $("label").textContent = pct ? `Memory, ${pct}% forgotten` : "Memory";
+  $("meminfo").textContent = `${s.parts} part${s.parts === 1 ? "" : "s"} · ${s.psnr} dB`;
+  $("slider").setAttribute("aria-valuetext", `${pct}% forgotten, ${s.parts} parts left`);
+  $("labels").replaceChildren(...current.labels.map(l => {
+    const li = document.createElement("li"), left = l.evidence.filter(e => s.alive.has(e)).length;
+    const name = Object.assign(document.createElement("span"), { className: "name", textContent: l.name });
+    const bar = document.createElement("span"); bar.className = "bar";
+    const fill = document.createElement("i"); fill.style.width = `${100 * left / Math.max(1, l.evidence.length)}%`; bar.append(fill);
+    const note = document.createElement("small");
+    note.textContent = left ? `${left} of ${l.evidence.length} parts left` : "only the name left";
+    const b = Object.assign(document.createElement("button"), { textContent: "Show", onclick: () => pick(l.evidence) });
+    b.setAttribute("aria-label", `Show the parts of ${l.name}`);
+    li.append(name, bar, note, b); return li;
+  }));
+  if (!current.labels.length) $("labels").textContent = "No labels yet. Select some parts and name them.";
+  outline();
+}
+
+// -- selecting parts ---------------------------------------------------------
+function trace(g, line) {
+  g.beginPath();
+  for (const [x, y] of line) g.lineTo((x + 1) / 2 * current.w, (y + 1) / 2 * current.h);
+  g.closePath();
+}
+function outline(box) {
+  const g = $("overlay").getContext("2d"), alive = state().alive;
+  g.clearRect(0, 0, current.w, current.h);
+  const w = current.w / Math.max(200, $("overlay").clientWidth);
+  const stroke = () => { g.lineWidth = 3.5 * w; g.strokeStyle = "#000b"; g.stroke(); g.lineWidth = 1.5 * w; g.strokeStyle = "#fff"; g.stroke(); };
+  for (const p of current.parts) if (p.outline && picked.includes(p.id)) {
+    g.setLineDash(alive.has(p.id) ? [] : [4 * w, 4 * w]); trace(g, p.outline); stroke();
+  }
+  g.setLineDash([]);
+  if (box) { g.beginPath(); g.rect(...box); stroke(); }
+}
+function pick(ids) {
+  picked = ids;
+  const found = current.parts.filter(p => ids.includes(p.id)), gone = found.filter(p => !state().alive.has(p.id)).length;
+  const one = found.length === 1 || (found.length && found.every(p => p.id === found[0].id));
+  $("node").value = one ? JSON.stringify({ id: found[0].id, type: found[0].type, params: found[0].params }, null, 1).replace(/\[\s+([^\[\]]*?)\s+\]/g, (_, x) => "[" + x.replace(/\s+/g, " ") + "]") : "";
+  $("node").readOnly = !one;
+  $("picked").textContent = !found.length ? "Click a shape in the memory, or drag across an area."
+    : one ? `One ${found[0].type.replaceAll("_", " ")} selected${gone ? " (already forgotten here)" : ""}. Edit its numbers and apply.`
+    : `${found.length} parts selected${gone ? `, ${gone} already forgotten here` : ""}.`;
+  controls(); outline();
+}
+function controls() {
+  const none = working || !picked.length;
+  for (const id of ["addlabel", "remove"]) $(id).disabled = none;
+  $("apply").disabled = none || $("node").readOnly;
+  for (const id of ["file", "detail"]) $(id).disabled = working;
+}
+function inPolygon(x, y, line) {
+  let hit = false;
+  for (let i = 0, j = line.length - 1; i < line.length; j = i++) {
+    const [xi, yi] = line[i], [xj, yj] = line[j];
+    if ((yi > y) !== (yj > y) && x < (xj - xi) * (y - yi) / (yj - yi) + xi) hit = !hit;
+  }
+  return hit;
+}
+let drag;
+const at = e => { const b = $("overlay").getBoundingClientRect(); return [2 * (e.clientX - b.left) / b.width - 1, 2 * (e.clientY - b.top) / b.height - 1]; };
+$("overlay").onpointerdown = e => {
+  if (!current || !e.isPrimary) return;
+  drag = { from: at(e), x: e.clientX, y: e.clientY, area: e.pointerType === "mouse" || $("overlay").classList.contains("area") };
+  if (drag.area) $("overlay").setPointerCapture(e.pointerId);
+};
+const boxOf = (a, b) => [Math.min(a[0], b[0]), Math.min(a[1], b[1]), Math.max(a[0], b[0]), Math.max(a[1], b[1])];
+$("overlay").onpointermove = e => {
+  if (!drag || !drag.area) return;
+  const [x0, y0, x1, y1] = boxOf(drag.from, at(e)), { w, h } = current;
+  outline([(x0 + 1) / 2 * w, (y0 + 1) / 2 * h, (x1 - x0) / 2 * w, (y1 - y0) / 2 * h]);
+};
+$("overlay").onpointercancel = () => { drag = null; if (current) outline(); };
+$("overlay").onpointerup = e => {
+  if (!drag) return;
+  const { from, area, x, y } = drag; drag = null;
+  const alive = current.parts.filter(p => p.outline && state().alive.has(p.id));
+  if (Math.hypot(e.clientX - x, e.clientY - y) < 6) {        // a click: the topmost shape there
+    const top = alive.filter(p => inPolygon(...from, p.outline)).pop();
+    return pick(top ? [top.id] : []);
+  }
+  if (!area) return outline();
+  const [x0, y0, x1, y1] = boxOf(from, at(e));
+  pick([...new Set(alive.filter(p => {
+    const xs = p.outline.map(q => q[0]), ys = p.outline.map(q => q[1]), mid = v => v.reduce((a, b) => a + b) / v.length;
+    return mid(xs) >= x0 && mid(xs) <= x1 && mid(ys) >= y0 && mid(ys) <= y1
+      && Math.max(...xs) - Math.min(...xs) <= 1.3 * (x1 - x0) && Math.max(...ys) - Math.min(...ys) <= 1.3 * (y1 - y0);
+  }).map(p => p.id))]);
+};
+$("area").onclick = () => { const on = $("overlay").classList.toggle("area"); $("area").setAttribute("aria-pressed", on); };
+function move(by) {
+  if (!current) return;
+  const ids = [...new Set(current.parts.filter(p => state().alive.has(p.id)).map(p => p.id))];
+  if (!ids.length) return;
+  const i = ids.indexOf(picked[0]);
+  pick([ids[i < 0 ? (by > 0 ? 0 : ids.length - 1) : (i + by + ids.length) % ids.length]]);
+}
+$("prev").onclick = () => move(-1);
+$("next").onclick = () => move(1);
+
+// -- Python ------------------------------------------------------------------
+async function example(ex, button) {
+  stop(); const id = ++job; working = false;
+  for (const b of document.querySelectorAll("#examples button")) b.setAttribute("aria-pressed", b === button);
+  try {
+    const [info, source, sheet, memory, bytes] = await Promise.all([get(ex.info).then(r => r.json()), loadImage(ex.source),
+      loadImage(ex.sheet), get(ex.memory).then(r => r.text()), get(ex.source).then(r => r.arrayBuffer())]);
+    if (id !== job) return;
+    const frames = Array.from({ length: info.frames }, (_, i) => {
+      const c = canvas(info.w, info.h); c.getContext("2d").drawImage(sheet, 0, -i * info.h); return c;
+    });
+    show({ ...info, source, frames, memory, bytes, name: ex.name });
+    status("Drag the strip to forget.");
+  } catch (e) { status(e.message, true); }
+}
+function ask(request, bytes, name, keep, done) {
+  stop(); working = true; if (current) controls(); pending = { name, bytes, keep, done };
+  if (!worker) {
+    worker = new Worker("worker.js", { type: "module" });
+    worker.onerror = () => { working = false; worker = null; controls(); status("Could not start Python in this browser. The examples still work.", true); };
+    worker.onmessage = ({ data }) => {
+      if (data.id !== undefined && data.id !== job) return;
+      if (data.type === "progress") {
+        if (!working) return;
+        if (data.stage === "loading") return status("Loading Python (about 10 MB, first time only)…");
+        return status(data.stage === "shapes" ? "Placing shapes" : "Ranking and forgetting", false, data.done / data.total);
+      }
+      working = false;
+      if (data.type === "error") { controls(); return status(data.message, true); }
+      const { w, h } = data.info, p = pending;
+      show({ ...data.info, source: picture(data.source, w, h), frames: data.frames.map(f => picture(f, w, h)),
+             memory: data.memory, bytes: p.bytes, name: p.name }, p.keep);
+      status(p.done);
+    };
+  }
+  worker.postMessage({ id: ++job, wheel: config.wheel, bytes, request });
+}
+let lastFile;
+async function encode(file) {
+  if (!file || working) return;
+  if (file.type && !file.type.startsWith("image/")) return status("That file is not a picture.", true);
+  lastFile = file;
+  for (const b of document.querySelectorAll("#examples button")) b.setAttribute("aria-pressed", false);
+  ask({ detail: $("detail").value }, await file.arrayBuffer(), file.name.replace(/\.\w+$/, ""), false, "Drag the strip to forget.");
+}
+const change = (op, done) => ask({ memory: current.memory, op }, current.bytes, current.name, true, done);
+$("nameform").onsubmit = e => {
+  e.preventDefault(); const name = $("name").value.trim();
+  if (!name) return $("name").focus();
+  $("name").value = "";
+  change({ do: "label", name, ids: picked }, `Labeled ${picked.length} part${picked.length > 1 ? "s" : ""} “${name}”. Drag the strip to see how long they last.`);
+};
+$("remove").onclick = () => change({ do: "remove", ids: picked }, "Removed.");
+$("apply").onclick = () => {
+  let node;
+  try { node = JSON.parse($("node").value); } catch { return status("That is not valid JSON.", true); }
+  if (!node || typeof node.params !== "object") return status("The part needs its “params”.", true);
+  change({ do: "change", ids: picked.slice(0, 1), params: node.params }, "Changed.");
+};
+
+// -- controls ----------------------------------------------------------------
+function stop() { clearInterval(timer); timer = null; $("play").textContent = "Play"; }
+function save(name, blob) {
+  const a = Object.assign(document.createElement("a"), { href: URL.createObjectURL(blob), download: name });
+  a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+}
+$("slider").oninput = () => { stop(); step(); if (picked.length) pick(picked); };
+$("file").onchange = e => { encode(e.target.files[0]); e.target.value = ""; };
+$("detail").onchange = () => lastFile ? encode(lastFile) : status("Detail applies to the next picture you choose.");
+$("png").onclick = () => current && $("memory").toBlob(b => save(`${current.name}-memory.png`, b));
+$("json").onclick = () => current && save(`${current.name}.json`, new Blob([current.memory], { type: "application/json" }));
+$("play").onclick = () => {
+  if (timer) return stop();
+  const s = $("slider"); if (+s.value >= STEPS - 1) s.value = 0;
+  $("play").textContent = "Pause";
+  timer = setInterval(() => { s.value = +s.value + 1; step(); if (+s.value >= STEPS - 1) stop(); }, 180);
+};
+addEventListener("dragover", e => { e.preventDefault(); document.body.classList.add("drop"); });
+addEventListener("dragleave", e => { if (!e.relatedTarget) document.body.classList.remove("drop"); });
+addEventListener("drop", e => { e.preventDefault(); document.body.classList.remove("drop"); encode(e.dataTransfer.files[0]); });
+
+(async () => {
+  config = await (await get("config.json")).json();
+  config.examples.forEach((ex, i) => {
+    const b = document.createElement("button"); b.textContent = ex.name; b.onclick = () => example(ex, b);
+    $("examples").append(b, " "); if (!i) example(ex, b);
+  });
+})().catch(() => status("Demo files are missing. Run python demo/build.py first.", true));
+</script>
+</body>
+</html>

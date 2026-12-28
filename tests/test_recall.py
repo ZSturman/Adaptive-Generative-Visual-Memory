@@ -8,7 +8,7 @@ from agvm.update import add_interpretation
 
 def test_summarize_returns_useful_fields(encoded):
     s = summarize(encoded["01_horizontal_split_blue_green.png"])
-    assert s["schema_version"] in (1, 2)
+    assert s["schema_version"] == 3
     assert s["node_count"] >= 1
     assert "type_counts" in s
     assert "metrics" in s

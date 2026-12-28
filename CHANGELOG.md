@@ -5,6 +5,52 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.2.0a1] - 2026-12-28
+
+Memories of photographs are now recognizable, and forgetting is gradual.
+
+### Added
+
+- Shape placement with ellipses, triangles, rectangles and soft blobs. Choose
+  a level with `--detail` or a budget with `--shapes`, `--kinds`, `--focus`
+  and `--seed`.
+- `agvm forget`: animate a picture being forgotten (GIF, WebP or a strip).
+- `decay_series()` and `decay --strength 0..1`, with five importance models.
+- Compressed memories (`.json.gz`), `--version`, SSIM in `compare`.
+- A browser demo with upload, editing and labels.
+- Benchmarks, a test of what stays recognizable, and architecture,
+  evaluation and related-work documents.
+
+### Changed
+
+- **Decay is rewritten.** Parts are ranked by how much of the picture they
+  restore for their cost, and remaining colors adapt. `--level N` now means
+  strength N/6, so results differ from 0.1.
+- **`encode` produces shapes by default.** `--mode structure` gives the 0.1
+  style. `medium` files are larger and take longer to make than 0.1 files.
+- File format is schema 3. Files from 0.1 load; 0.1 cannot read new files.
+- `validate` no longer writes files unless asked. `gallery` encodes the
+  bundled samples when no memories are given.
+- RGB-D encoding uses a backdrop plus one shape per depth layer.
+- Sample images are part of the installed package.
+
+### Fixed
+
+- Decay could raise complexity, leave orphan nodes, do nothing for several
+  levels, end on an arbitrary color, and shift 3D positions.
+- `--max-residuals` acted as an on/off switch.
+- Repeated objects in real pictures were never shared.
+- EXIF rotation was ignored, transparency turned black, and grayscale, RGBA
+  and 16-bit arrays failed or were misread.
+- 3D rendering ignored the position and scale of parent nodes.
+- Files could contain `Infinity`, which is not valid JSON, and an interrupted
+  save could destroy an existing file.
+- `validate` and `gallery` crashed outside a source checkout.
+- Common mistakes on the command line printed a traceback. They now print one
+  line and exit with status 2.
+- Broken README images, and documentation that disagreed with the code about
+  transform order and threshold children.
+
 ## [0.1.0] - 2026-04-30
 
 Initial public release.
@@ -38,4 +84,5 @@ Initial public release.
   memory schema v2, primitives table, CLI reference, and per-phase
   changelogs.
 
+[0.2.0a1]: https://github.com/ZSturman/Adaptive-Generative-Visual-Memory/compare/v0.1.0...HEAD
 [0.1.0]: https://github.com/ZSturman/Adaptive-Generative-Visual-Memory/releases/tag/v0.1.0

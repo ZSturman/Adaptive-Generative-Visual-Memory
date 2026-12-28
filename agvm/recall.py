@@ -5,8 +5,8 @@ from __future__ import annotations
 import os
 from typing import Any, Dict, List
 
-from .io import load_memory
-from .memory import Memory
+from .io import SUFFIXES, load_memory
+from .memory import SUPPORTED_VERSIONS, Memory
 from .primitives import REGISTRY
 
 
@@ -67,7 +67,7 @@ def list_memories(directory: str, with_concepts: bool = False) -> List[Dict[str,
     if not os.path.isdir(directory):
         return out
     for name in sorted(os.listdir(directory)):
-        if not name.endswith(".json"):
+        if not name.endswith(SUFFIXES):
             continue
         path = os.path.join(directory, name)
         try:
@@ -132,7 +132,7 @@ def summarize(memory: Memory) -> Dict[str, Any]:
 def validate(memory: Memory) -> List[str]:
     """Return a list of structural issues; empty list means OK."""
     issues: List[str] = []
-    if memory.schema_version not in (1, 2):
+    if memory.schema_version not in SUPPORTED_VERSIONS:
         issues.append(f"unexpected schema_version: {memory.schema_version}")
     if memory.root_id not in memory.nodes:
         issues.append(f"root_id {memory.root_id!r} not in nodes")

@@ -1,9 +1,6 @@
-"""Build a small Phase-3 demonstration memory with a shared sub-tree
-and render both the image and its DAG diagram. Outputs:
+"""Build a memory by hand in which one blob is stored once and drawn three times.
 
-* memories/demo_shared_blobs.json
-* outputs/demo_shared_blobs.png       (256x256 render)
-* outputs/demo_shared_blobs.dag.png   (DAG diagram with x3 badge)
+Writes outputs/shared_blobs.{json,png,tree.png}.
 """
 
 from __future__ import annotations
@@ -56,10 +53,10 @@ def build_demo() -> Memory:
 def main() -> None:
     mem = build_demo()
     assert mem.ref_count("blob_canon") == 3
-    here = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-    mem_path = os.path.join(here, "memories", "demo_shared_blobs.json")
-    img_path = os.path.join(here, "outputs", "demo_shared_blobs.png")
-    dag_path = os.path.join(here, "outputs", "demo_shared_blobs.dag.png")
+    os.makedirs("outputs", exist_ok=True)
+    mem_path = os.path.join("outputs", "shared_blobs.json")
+    img_path = os.path.join("outputs", "shared_blobs.png")
+    dag_path = os.path.join("outputs", "shared_blobs.tree.png")
 
     save_memory(mem, mem_path)
 

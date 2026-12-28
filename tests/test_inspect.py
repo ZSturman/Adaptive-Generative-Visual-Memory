@@ -79,3 +79,18 @@ def test_dag_diagram_draws_shared_node_badge():
     assert _blue_count(a) > _blue_count(b) + 50, (
         f"shared={_blue_count(a)} unshared={_blue_count(b)}"
     )
+
+
+def test_any_concept_name_can_be_drawn(monkeypatch):
+    """Old Pillow falls back to a font that raises on such characters."""
+    from PIL import ImageFont
+
+    from agvm import add_interpretation, inspect
+    from agvm.memory import Memory
+    m = Memory(root_id="", nodes={})
+    m.root_id = m.new_node("constant_color", params={"rgb": [0, 0, 0]}).id
+    add_interpretation(m, m.root_id, "\u6d77 \u2265 caf\u00e9", [])
+    inspect.render_dag_diagram(m)
+    if hasattr(ImageFont, "load_default_imagefont"):
+        monkeypatch.setattr(inspect, "load_font", lambda size: ImageFont.load_default_imagefont())
+        inspect.render_dag_diagram(m)
