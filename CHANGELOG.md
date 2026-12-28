@@ -5,7 +5,7 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [0.2.0a1] - unreleased
+## [0.2.0a1] - 2026-12-28
 
 Memories of photographs are now recognizable, and forgetting is gradual.
 
@@ -17,8 +17,9 @@ Memories of photographs are now recognizable, and forgetting is gradual.
 - `agvm forget`: animate a picture being forgotten (GIF, WebP or a strip).
 - `decay_series()` and `decay --strength 0..1`, with five importance models.
 - Compressed memories (`.json.gz`), `--version`, SSIM in `compare`.
-- Benchmarks, a browser demo prototype, and architecture, benchmark and
-  related-work documents.
+- A browser demo with upload, editing and labels.
+- Benchmarks, a test of what stays recognizable, and architecture,
+  evaluation and related-work documents.
 
 ### Changed
 

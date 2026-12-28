@@ -5,35 +5,26 @@ const SETUP = `
 import io, json
 import numpy as np
 from PIL import Image
-from agvm import encode_image, decay_series, render_memory
-from agvm.animation import fitted_size
-from agvm.compare import psnr
+from agvm import encode_image
 from agvm.images import load_image_rgb
 from agvm.io import dumps
+from agvm.memory import Memory
+import states
 
-def run(data, detail, importance, steps, progress):
-    img = Image.open(io.BytesIO(bytes(data)))
-    rgb = load_image_rgb(img)
-    im = Image.fromarray(rgb)
+def rgba(a):
+    return np.dstack([a, np.full(a.shape[:2], 255, np.uint8)]).tobytes()
+
+def run(request, data, progress):
+    request = json.loads(request)
+    im = Image.fromarray(load_image_rgb(Image.open(io.BytesIO(bytes(data)))))
     im.thumbnail((640, 640), Image.LANCZOS)
     rgb = np.asarray(im)
-    h, w = rgb.shape[:2]
-    memory = encode_image(rgb, detail=detail, progress=lambda a, b: progress("shapes", a, b))
-    progress("forgetting", 0, steps)
-    strengths = [i / (steps - 1) for i in range(steps)]
-    out, last, frame = [], None, -1
-    frames = []
-    for i, m in enumerate(decay_series(memory, strengths, importance=importance)):
-        key = (m.metrics["decay_mse"], m.metrics["complexity_total"])
-        if key != last:
-            pic = render_memory(m, (w, h))
-            frames.append(np.dstack([pic, np.full((h, w), 255, np.uint8)]).tobytes())
-            frame, last = frame + 1, key
-        out.append({"strength": strengths[i], "frame": frame, "parts": len(m.nodes),
-                    "complexity": m.total_complexity(), "psnr": round(min(99.0, psnr(rgb, pic)), 1)})
-        progress("forgetting", i + 1, steps)
-    source = np.dstack([rgb, np.full((h, w), 255, np.uint8)]).tobytes()
-    return json.dumps({"w": w, "h": h, "states": out}), source, frames, dumps(memory)
+    if "memory" in request:
+        memory = states.edit(Memory.from_dict(json.loads(request["memory"])), request["op"])
+    else:
+        memory = encode_image(rgb, detail=request["detail"], progress=lambda a, b: progress("shapes", a, b))
+    info, frames = states.describe(memory, rgb, lambda a, b: progress("forgetting", a, b))
+    return json.dumps(info), rgba(rgb), [rgba(f) for f in frames], dumps(memory)
 `;
 
 let ready;
@@ -42,8 +33,13 @@ async function boot(wheel) {
   const { loadPyodide } = await import(PYODIDE + "pyodide.mjs");
   const py = await loadPyodide({ indexURL: PYODIDE });
   await py.loadPackage(["numpy", "pillow"]);
-  const wheelBytes = await (await fetch(wheel)).arrayBuffer();
-  py.unpackArchive(wheelBytes, "wheel");
+  const [pkg, helper] = await Promise.all([wheel, "states.py"].map(async f => {
+    const r = await fetch(f);
+    if (!r.ok) throw new Error("Could not load " + f);
+    return r.arrayBuffer();
+  }));
+  py.unpackArchive(pkg, "wheel");
+  py.FS.writeFile("states.py", new Uint8Array(helper));
   py.runPython(SETUP);
   return py;
 }
@@ -53,14 +49,14 @@ onmessage = async ({ data }) => {
     ready = ready || boot(data.wheel).catch(err => { ready = undefined; throw err; });
     const py = await ready;
     const run = py.globals.get("run");
-    const result = run(new Uint8Array(data.bytes), data.detail, data.importance, data.steps,
+    const result = run(JSON.stringify(data.request), new Uint8Array(data.bytes),
       (stage, done, total) => postMessage({ type: "progress", stage, done, total }));
     const [info, source, frames, memory] = result.toJs();
     result.destroy(); run.destroy();
     postMessage({ type: "done", id: data.id, info: JSON.parse(info), source, frames, memory });
   } catch (err) {
-    const lines = String(err.message || err).trim().split("\n");
-    if (/UnidentifiedImageError/.test(lines.at(-1))) lines.push("This picture format could not be read. Try PNG, JPEG or WebP.");
-    postMessage({ type: "error", id: data.id, message: lines.at(-1) });
+    let message = String(err.message || err).trim().split("\n").pop().replace(/^[\w.]*(Error|Exception): /, "");
+    if (/cannot identify image/.test(message)) message = "This picture format could not be read. Try PNG, JPEG or WebP.";
+    postMessage({ type: "error", id: data.id, message });
   }
 };

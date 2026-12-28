@@ -8,6 +8,8 @@ AGVM turns a picture into a small, readable program of shapes. You can draw that
 agvm forget photo.jpg -o photo.gif
 ```
 
+**[Try it in your browser](https://zsturman.github.io/Adaptive-Generative-Visual-Memory/)**, with your own picture. Nothing is uploaded.
+
 > **Status: alpha.** This is a research and creative-coding project. It is not an image compressor and not a model of human memory. See [limitations](#limitations).
 
 ## Install
@@ -15,14 +17,16 @@ agvm forget photo.jpg -o photo.gif
 Python 3.10 or newer. The only dependencies are NumPy and Pillow.
 
 ```bash
-git clone https://github.com/ZSturman/Adaptive-Generative-Visual-Memory
-cd Adaptive-Generative-Visual-Memory
 python -m venv .venv && source .venv/bin/activate
-pip install -e .
-agvm validate          # encodes the 12 bundled samples and prints a report
+pip install --pre agvm      # --pre because 0.2.0 is an alpha
+agvm validate               # encodes the 12 bundled samples and prints a report
 ```
 
-The package is not on PyPI yet.
+If PyPI does not have it yet, install from GitHub instead:
+
+```bash
+pip install git+https://github.com/ZSturman/Adaptive-Generative-Visual-Memory
+```
 
 ## Try it
 
@@ -44,7 +48,7 @@ for faded in decay_series(memory, [0.25, 0.5, 0.75]):
     pixels = render_memory(faded, (640, 480))       # uint8 array
 ```
 
-More in [`examples/`](https://github.com/ZSturman/Adaptive-Generative-Visual-Memory/blob/main/examples). There is also a [browser demo prototype](https://github.com/ZSturman/Adaptive-Generative-Visual-Memory/blob/main/demo) you can run locally, with upload and a forgetting slider.
+More in [`examples/`](https://github.com/ZSturman/Adaptive-Generative-Visual-Memory/blob/main/examples).
 
 ## What you get
 
@@ -76,10 +80,10 @@ Averages over 28 public photos ([full method and tables](https://github.com/ZStu
 | | parts | size (gzip) | PSNR | recognized* |
 |---|---|---|---|---|
 | AGVM `low` | 63 | 2.7 KB | 21.9 dB | 36% |
-| AGVM `medium` | 154 | 5.4 KB | 23.3 dB | 82% |
-| AGVM `high` | 374 | 11.9 KB | 24.7 dB | 96% |
+| AGVM `medium` | 155 | 5.5 KB | 23.3 dB | 75% |
+| AGVM `high` | 376 | 11.9 KB | 24.8 dB | 96% |
 | [`primitive`](https://github.com/fogleman/primitive), as many shapes as `medium` | 152 | 5.1 KB | 23.2 dB | 89% |
-| WebP, no larger than `medium` | – | 4.8 KB | 29.0 dB | 100% |
+| WebP, no larger than `medium` | – | 4.9 KB | 29.0 dB | 100% |
 | AGVM 0.1 | – | 1.2 KB | 18.1 dB | 11% |
 
 \* How often a CLIP model picks the right original out of the 28 from the rendering alone.
@@ -89,27 +93,32 @@ Averages over 28 public photos ([full method and tables](https://github.com/ZStu
 ## Limitations
 
 - **It is not compression.** A WebP file of the same size looks far better.
-- **The subject fades before the layout does.** At one third strength recognition of a `medium` memory drops from 82% to 29%. After that, mostly color and composition remain. Start from `high` if you want the subject to last longer.
+- **The subject fades before the layout does.** In an [automatic test](https://github.com/ZSturman/Adaptive-Generative-Visual-Memory/blob/main/docs/EVALUATION.md), the subject of a `high` memory could still be named up to about 30% strength, and rarely beyond 50%. A plain blur of equal error keeps it recognizable for longer, so forgetting by shapes is a style and not the best way to keep meaning.
 - **"Importance" means pixels restored.** We also tried contrast, structure and saliency rankings. On average they did no better, so the simplest is the default. Nothing here knows what a face is.
 - **Faces, text and fine texture** need many shapes and are the first things to go.
-- **Speed.** On an Apple M5 Pro, `medium` takes about 6 seconds per picture, `high` 21 and `ultra` 90. Rendering and forgetting are quick.
+- **Speed.** On an Apple M5 Pro, `medium` takes about 2 seconds per picture, `high` 4 and `ultra` 12. Rendering and forgetting are quicker.
 - **Color + depth support is experimental**: it makes flat layers at fixed depths, not a 3D reconstruction.
 - The file format may change before 1.0. Files from 0.1 still load.
 
 ## How it compares
 
-Drawing pictures with shapes is well-trodden ground, and `primitive` does it as well as AGVM. What AGVM adds is what happens afterwards: an inspectable program with a fixed order of forgetting, colors that adapt as shapes disappear, and names that outlive the evidence. [Related work](https://github.com/ZSturman/Adaptive-Generative-Visual-Memory/blob/main/docs/RELATED_WORK.md) covers this in detail.
+Established techniques do most of the work here. [`primitive`](https://github.com/fogleman/primitive) draws pictures with shapes as well as AGVM does, and others have ranked and removed shapes before.
+
+AGVM's own part is an experiment built on top: forgetting that needs only the saved file, colors that adapt as shapes disappear, and names that a person can attach and that outlive the picture. "Memory" and "forgetting" are metaphors. Nothing here models how people remember. [Related work](https://github.com/ZSturman/Adaptive-Generative-Visual-Memory/blob/main/docs/RELATED_WORK.md) gives credit in detail.
 
 ## Documentation
 
 - [Architecture and file format](https://github.com/ZSturman/Adaptive-Generative-Visual-Memory/blob/main/docs/ARCHITECTURE.md)
 - [Benchmarks](https://github.com/ZSturman/Adaptive-Generative-Visual-Memory/blob/main/docs/BENCHMARKS.md)
+- [Does meaning survive forgetting? Tests and a study plan](https://github.com/ZSturman/Adaptive-Generative-Visual-Memory/blob/main/docs/EVALUATION.md)
 - [Related work](https://github.com/ZSturman/Adaptive-Generative-Visual-Memory/blob/main/docs/RELATED_WORK.md)
 - [Changelog](https://github.com/ZSturman/Adaptive-Generative-Visual-Memory/blob/main/CHANGELOG.md) and [next steps](https://github.com/ZSturman/Adaptive-Generative-Visual-Memory/blob/main/docs/NEXT_STEPS.md)
 
 ## Development
 
 ```bash
+git clone https://github.com/ZSturman/Adaptive-Generative-Visual-Memory
+cd Adaptive-Generative-Visual-Memory
 pip install -e ".[dev]"
 pytest                 # about a minute
 ruff check .

@@ -1,37 +1,43 @@
 # Related work
 
-Checked in December 2026. This is a survey of the obvious neighbors, not a systematic literature review. For work marked † only the abstract or a summary was read.
+Checked in December 2026. This covers the closest neighbors we found; it is not a systematic review. We read the relevant sections of the papers unless marked † (abstract or summary only).
 
-## Drawing pictures with shapes
+## Established techniques that AGVM uses
 
-- [primitive](https://github.com/fogleman/primitive) adds one shape at a time by hill climbing and leaves it unchanged afterwards. AGVM's second stage uses the same basic idea. In [our tests](BENCHMARKS.md) the two are about equally faithful with the same number of shapes, and `primitive` scores slightly better on perceptual measures.
-- [Geometrize](https://github.com/Tw1ddle/geometrize-lib) is based on `primitive` and exports shapes as SVG or JSON. Storing shapes as data is therefore not new.
-- [SQIP](https://github.com/axe312ger/sqip) uses `primitive` for tiny blurred placeholders. [ThumbHash](https://github.com/evanw/thumbhash) and BlurHash serve the same need in far fewer bytes. Use one of those for placeholders.
-- [LIVE](https://arxiv.org/abs/2206.04655)† and [layered vectorization via semantic simplification](https://arxiv.org/abs/2406.05404)† optimize Bézier layers. The second builds from coarse semantic structure to fine detail, and so has a better notion of structure than AGVM.
-- [GaussianImage](https://arxiv.org/abs/2403.08551)† fits 2D Gaussians and aims at compression and fast decoding, which AGVM does not.
+**Drawing a picture with shapes, one at a time.** [primitive](https://github.com/fogleman/primitive) does this by hill climbing. AGVM's shape stage uses the same basic idea. In [our tests](BENCHMARKS.md) `primitive` is as faithful with the same number of shapes and slightly better on perceptual measures. [Geometrize](https://github.com/Tw1ddle/geometrize-lib) builds on it and already exports shapes as JSON.
 
-## Simplifying by importance
+**Placing shapes where the error is largest, coarse to fine.** [LIVE](https://arxiv.org/abs/2206.04655) adds Bézier paths this way. [Layered vectorization via semantic simplification](https://arxiv.org/abs/2406.05404) first simplifies the picture with a diffusion model and fits the simplest version first, so its early layers follow whole objects. AGVM has nothing comparable: its early shapes follow pixel error.
 
-- DeCarlo and Santella's [Stylization and Abstraction of Photographs](https://history.siggraph.org/?p=118471)† (2002) used eye tracking to decide what to keep in a hierarchical picture. It is the closest ancestor of the forgetting idea, and its importance signal comes from real viewers.
-- Pruning parts of vector graphics is common practice; [Lang-SVG](https://arxiv.org/html/2611.15941)†, for instance, simplifies by depth in a tree and keeps labeled nodes.
+**Ranking shapes by contribution and removing the weakest.** This is not new either.
 
-## Forgetting as a subject
+- [Optimize & Reduce](https://arxiv.org/abs/2312.11334) scores each vector shape by how much the picture degrades without it, drops the lower half, and optimizes the rest again.
+- [PRoGS](https://arxiv.org/abs/2409.01761) sorts the splats of a finished 3D scene by contribution, so that any prefix of the list is a usable scene.
+- [Learning Deep Sketch Abstraction](https://arxiv.org/abs/1804.04804) trains an agent to drop the sketch strokes that matter least for recognition. Its signal is a classifier, which is closer to meaning than AGVM's pixel error.
 
-- [Echoes of the Prior](https://arxiv.org/abs/2606.12340)† decays the *weights* of a 3D reconstruction network and presents the result as an installation. AGVM decays an explicit picture description.
+**Keeping what viewers look at.** DeCarlo and Santella's [Stylization and Abstraction of Photographs](https://www.eecs.umich.edu/courses/eecs498-2/papers/stylization-abstraction.pdf) (2002) cuts a photo into a tree of regions and removes whatever a perceptual model, fed with a viewer's recorded eye movements, predicts that viewer did not see.
 
-## What is distinctive
+**Protecting named parts.** [Lang-SVG](https://arxiv.org/html/2611.15941)† excludes labeled nodes from pruning and merging while it builds an SVG.
 
-No single ingredient is new. We did not find another tool that combines these:
+**Compact pictures.** [GaussianImage](https://arxiv.org/abs/2403.08551) targets compression and fast decoding with 2D Gaussians. [SQIP](https://github.com/axe312ger/sqip), [ThumbHash](https://github.com/evanw/thumbhash) and BlurHash make placeholders. AGVM does not compete with any of them on size.
 
-1. a finished picture stored as an editable program,
-2. one fixed order of forgetting computed from that program alone, so every strength is a subset of the previous one,
-3. colors re-solved at each step, so what remains stands in for what was lost,
-4. names that protect their evidence and outlast it.
+**Forgetting as a subject.** [Echoes of the Prior](https://arxiv.org/abs/2606.12340) (2026) damages the weights of a 3D reconstruction network and lets viewers adjust the decay. Its authors call the link to the brain an artistic analogy, not a mechanism. The same holds for AGVM.
 
-That is a claim about the combination, and only as far as we looked. It should be described as a tool and a creative idea, not as a research result.
+**Controlling abstraction.** [CLIPasso](https://arxiv.org/abs/2202.05822) sets the abstraction of a sketch by its number of strokes and tested recognition with 121 people. We borrow from that design in our [evaluation plan](EVALUATION.md).
 
-## What we cannot claim
+## What AGVM adds, as an experiment
 
-- better shape fitting than existing tools,
-- competitive compression,
-- agreement with what people notice or remember. No human study was done, and our perceptual importance models did not beat plain pixel error.
+We did not find a tool that puts these together:
+
+1. **Forgetting works on the saved file alone.** The order is computed from the JSON program, without the original picture. PRoGS uses its training views, Optimize & Reduce its target image.
+2. **Every strength is a cut through one order,** so stronger forgetting only ever removes. The bottom color field is simplified within the same order.
+3. **Remaining colors are solved again** at each cut to stand in for what was lost.
+4. **Names are part of the program.** A person can attach a name to parts. It delays their loss and stays when they are gone.
+
+Items 1 to 3 are modest engineering steps on known ideas. Item 4 is mainly a creative device. We present the combination as a tool to experiment with, not as a research result.
+
+## What we do not claim
+
+- That AGVM models human memory. "Memory" and "forgetting" are metaphors for a file and a pruning order.
+- Better shape fitting or compression than existing tools.
+- That importance here matches what people notice. No human study has been done, and our contrast, structure and saliency rankings did not beat plain pixel error.
+- That shapes keep meaning better than other kinds of simplification. In [our test](EVALUATION.md), blur did better.
