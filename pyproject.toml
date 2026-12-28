@@ -10,7 +10,7 @@ readme = "README.md"
 requires-python = ">=3.10"
 license = "MIT"
 license-files = ["LICENSE"]
-authors = [{ name = "Zachary Sturman", email = "zasturman@gmail.com" }]
+authors = [{ name = "Zachary Sturman" }]
 keywords = [
     "generative-art", "image-abstraction", "geometric-primitives", "forgetting",
     "visual-memory", "level-of-detail", "explainable", "low-poly",
