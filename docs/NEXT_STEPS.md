@@ -4,7 +4,7 @@
 
 The release is commit `620e872879bb27c70ae5ddbffbe5f0add8d719ea`. `main` may move on to 0.3 before it is published, so **always name the commit, not `main`**.
 
-**1. Tell PyPI to trust this repository.** Sign in at <https://pypi.org/manage/account/publishing/>, go to *Add a new pending publisher*, choose *GitHub*, and enter exactly:
+**1. Tell PyPI to trust this repository.** *Done for PyPI on 29 December 2026, according to the maintainer. TestPyPI is not set up.* For the record: sign in at <https://pypi.org/manage/account/publishing/>, go to *Add a new pending publisher*, choose *GitHub*, and enter exactly:
 
 | Field | Value |
 |---|---|
@@ -48,6 +48,13 @@ Needed:
 - [ ] The required steps of the [phone checklist](../demo/DEVICE_CHECKLIST.md) pass on one iPhone and one Android phone.
 - [ ] Default results still match the 0.2.0a1 baseline (`tests/test_baseline.py`).
 - [ ] New styles are still marked experimental everywhere, and the version number and changelog are final.
+
+On the day, in one commit:
+
+- [ ] `__version__ = "0.3.0"` in `agvm/__init__.py`
+- [ ] `CHANGELOG.md`: *Unreleased* becomes *0.3.0* with the date, and the links at the end follow
+- [ ] `README.md`: drop "These are in the development version, so install from GitHub to try them", and `--pre` in the install command
+- [ ] Merge, wait for CI, then tag that commit `v0.3.0`. The tag publishes
 
 **The study is not needed** for a release that keeps `remove` as the default. It is needed for any claim about people, and for changing the default.
 

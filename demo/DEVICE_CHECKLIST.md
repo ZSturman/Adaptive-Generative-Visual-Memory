@@ -1,6 +1,6 @@
 # Checklist: testing the demo on real phones
 
-**Status: not done.** The demo passes in emulated iPhone and Pixel layouts. Emulation does not cover real touch, memory limits, camera photos, or how a phone saves files.
+**Status: not done.** The demo passes in emulated iPhone and Pixel layouts. It was also run in Mobile Safari in the iPhone 17 Pro simulator (December 2026): every way of forgetting, the comparison, labeling, and 12-megapixel JPEG and HEIC photos worked. None of that covers real touch, memory limits, the camera, or how a phone saves files.
 
 ## Open the demo on the phone
 
@@ -43,7 +43,7 @@ Mark each ✓ or ✗ and note what happened.
 | 7 | Tap a shape. Then use **Select an area** and drag | The shapes light up, and their number appears | | |
 | 8 | Name them and press **Add label** | A status line, then a new label. First use loads about 10 MB | | |
 | 9 | **Choose a picture**, take one with the camera, upright | It appears the right way up. Note the seconds: | | |
-| 10 | Choose a large photo from the library (12 MP or more) | It works, and the page does not reload by itself | | |
+| 10 | Choose a large photo from the library (12 MP or more; on an iPhone also one in the default HEIC format) | It works, and the page does not reload by itself | | |
 | 11 | With your own photo, try three other ways | Each appears in under 30 seconds | | |
 | 12 | Turn the phone sideways and back | Nothing is cut off, and the state is kept | | |
 | 13 | Switch to another app for a minute and return | The page still works | | |

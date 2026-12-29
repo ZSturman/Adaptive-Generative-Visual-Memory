@@ -157,7 +157,7 @@ function ask(entry, then) {
 function download(d) {
   const a = Object.assign(document.createElement("a"), { download: `answers-${String(d.participant).padStart(2, "0")}.json`,
     href: URL.createObjectURL(new Blob([JSON.stringify(d, null, 1)], { type: "application/json" })) });
-  a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+  a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 60000);   // iOS asks first
 }
 function finish() {
   const n = show(`<div class="card"><h1>Done. Thank you!</h1><p>Please save your answers and give the file to the person running the study.</p>

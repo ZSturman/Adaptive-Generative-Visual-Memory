@@ -21,7 +21,7 @@ python -m http.server -d demo/dist 8000     # open http://localhost:8000
 - **Examples** need no computation: the 25 stages of each style are stored as pictures and loaded when chosen, along with the memory and its labels.
 - **Uploads, edits and new labels** run the real `agvm` package through [Pyodide](https://pyodide.org). The first use downloads about 10 MB from the jsDelivr CDN, which therefore sees the visitor's IP address but never the picture.
 - **Labels** in the examples were drawn by hand (see `LABELS` in `build.py`). AGVM does not recognize objects.
-- Uploads are reduced to 640 pixels first.
+- Uploads are reduced to 640 pixels first. Very large photos, and formats that only the browser knows (such as HEIC in Safari), are converted in the browser before that.
 
 ## Tested with
 

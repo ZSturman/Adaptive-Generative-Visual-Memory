@@ -12,6 +12,7 @@ from __future__ import annotations
 import argparse
 import functools
 import http.server
+import io
 import json
 import re
 import sys
@@ -19,6 +20,7 @@ import threading
 import time
 from pathlib import Path
 
+from PIL import Image
 from playwright.sync_api import sync_playwright
 
 HERE = Path(__file__).resolve().parent
@@ -40,6 +42,18 @@ def open_browser(p, name):
         b = getattr(p, "firefox" if name == "firefox" else "webkit").launch()
     size = {"iphone": "iPhone 15", "android": "Pixel 7"}.get(name)
     return b, b.new_context(**(p.devices[size] if size else {"viewport": {"width": 1100, "height": 900}}))
+
+
+def camera_files():
+    """An upright photo, blue above and red below, as phones store it (turned, with a note), and as SVG."""
+    turned = Image.new("RGB", (4032, 3024), (30, 80, 230))
+    turned.paste((230, 40, 30), (2016, 0, 4032, 3024))      # right half when stored = bottom when shown
+    exif, out = Image.Exif(), io.BytesIO()
+    exif[274] = 6                                           # turn clockwise to show
+    turned.save(out, "JPEG", exif=exif)
+    svg = b'''<svg xmlns="http://www.w3.org/2000/svg" width="300" height="400"><rect width="300" height="400"
+        fill="rgb(30,80,230)"/><rect y="200" width="300" height="200" fill="rgb(230,40,30)"/></svg>'''
+    return [("IMG_0001.JPG", "image/jpeg", out.getvalue()), ("drawing.svg", "image/svg+xml", svg)]
 
 
 def check(p, name, url, shots):
@@ -220,6 +234,19 @@ def check(p, name, url, shots):
         spent.append(time.time() - t0)
     after_all = page.evaluate("Object.keys(current.ways).length")
     assert after_all == len(ways), after_all
+    # A camera photo: 12 megapixels, stored sideways. And a format that only the browser may know.
+    for name_, mime, data in camera_files():
+        after(lambda f={"name": name_, "mimeType": mime, "buffer": data}: page.set_input_files("#file", f))
+        assert text("#status").startswith("Drag"), (name_, text("#status"))
+        w, h, sky, ground = page.evaluate("""() => { const c = document.getElementById('source');
+            const at = y => [...c.getContext('2d').getImageData(c.width / 2, y * c.height, 1, 1).data];
+            return [c.width, c.height, at(0.1), at(0.9)]; }""")
+        assert h > w and h <= 640 and sky[2] > 180 > sky[0] and ground[0] > 180 > ground[2], \
+            (name_, w, h, sky, ground)
+    if phone:
+        sizes = page.eval_on_selector_all("select, input[type=text], textarea",
+                                          "l => l.map(e => parseFloat(getComputedStyle(e).fontSize))")
+        assert min(sizes) >= 16, f"iOS would zoom the page: {sizes}"
     after(lambda: page.set_input_files("#file", {"name": "x.png", "mimeType": "image/png", "buffer": b"no"}))
     assert "could not be read" in text("#status")
     slide(5)

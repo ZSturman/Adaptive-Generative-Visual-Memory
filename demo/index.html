@@ -59,6 +59,8 @@ progress { width:180px; accent-color:var(--mark); vertical-align:middle; }
 footer { margin-top:34px; border-top:1px solid var(--line); padding-top:16px; font-size:14px; }
 @media (max-width:760px) { .inspect { grid-template-columns:1fr; } }
 @media (max-width:560px) { .pair { gap:8px; } figcaption { flex-direction:column; gap:0; } }
+/* iOS zooms the whole page when a control with smaller text gets the focus. */
+@media (pointer:coarse), (max-width:760px) { figcaption select, textarea, input[type=text] { font-size:16px; } figcaption select, #labels button { min-height:44px; } }
 </style>
 </head>
 <body>
@@ -363,13 +365,31 @@ function ask(request, bytes, name, keep, done, into) {
   }
   worker.postMessage({ id: ++job, wheel: config.wheel, bytes, request });
 }
+// Phone photos can be HEIC, which Python cannot read, or 48 megapixels, which is slow and fills memory.
+// The browser shrinks those first. It also applies their rotation.
+async function readable(file) {
+  const url = URL.createObjectURL(file);
+  try {
+    const i = await loadImage(url), side = Math.max(i.naturalWidth, i.naturalHeight), k = Math.min(1, 1600 / side);
+    if (side && (side > 2048 || !/^image\/(png|jpeg|webp)$/.test(file.type))) {
+      const c = canvas(Math.max(1, Math.round(i.naturalWidth * k)), Math.max(1, Math.round(i.naturalHeight * k))), g = c.getContext("2d");
+      g.imageSmoothingQuality = "high"; g.drawImage(i, 0, 0, c.width, c.height);
+      const blob = await new Promise(ok => c.toBlob(ok));
+      if (blob) return await blob.arrayBuffer();
+    }
+  } catch { /* Python may know the format, and says so if not */ } finally { URL.revokeObjectURL(url); }
+  return file.arrayBuffer();
+}
 let lastFile;
 async function encode(file) {
   if (!file || working) return;
   if (file.type && !file.type.startsWith("image/")) return status("That file is not a picture.", true);
   lastFile = file;
   for (const b of document.querySelectorAll("#examples button")) b.setAttribute("aria-pressed", false);
-  ask({ detail: $("detail").value }, await file.arrayBuffer(), file.name.replace(/\.\w+$/, ""), false, "Drag the strip to forget.");
+  const id = ++job; status("Reading the picture…");
+  const bytes = await readable(file);
+  if (id !== job) return;                  // something else was chosen in the meantime
+  ask({ detail: $("detail").value }, bytes, file.name.replace(/\.\w+$/, ""), false, "Drag the strip to forget.");
 }
 const change = (op, done) => ask({ memory: current.memory, op }, current.bytes, current.name, true, done);
 $("nameform").onsubmit = e => {
@@ -390,7 +410,7 @@ $("apply").onclick = () => {
 function stop() { clearInterval(timer); timer = null; $("play").textContent = "Play"; }
 function save(name, blob) {
   const a = Object.assign(document.createElement("a"), { href: URL.createObjectURL(blob), download: name });
-  a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+  a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 60000);   // iOS asks first
 }
 $("slider").oninput = () => { stop(); step(); if (picked.length) pick(picked); };
 $("file").onchange = e => { encode(e.target.files[0]); e.target.value = ""; };
