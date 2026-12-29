@@ -6,6 +6,7 @@
     python benchmarks/degradation.py percent    # test photos at equal strength; added after the test
     python benchmarks/degradation.py report [tune|tune2|test|percent]
     python benchmarks/degradation.py disagree   # why the measures contradict each other
+    python benchmarks/degradation.py chart
     python benchmarks/degradation.py timing
 
 "Strength" means something different for every method, so the test does not
@@ -402,20 +403,65 @@ def disagree() -> None:
           f"focus in {(a > 0).mean():.0%}, sharp in {(a < 0).mean():.0%}, neither in {(a == 0).mean():.0%}.")
 
 
+def chart(path=HERE.parent / "docs/images/degradation.svg") -> None:
+    """Recognition by level at equal error, with 95% intervals over photos."""
+    R = Results("test")
+    L, T, W, H = 56, 84, 560, 300
+    X, Y = (lambda a: L + W * (a - 0.1) / 0.8), (lambda v: T + H * (1 - v))
+    out = [f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {L + W + 40} {T + H + 56}" '
+           'font-family="system-ui, sans-serif" font-size="13" fill="#666666">'
+           '<title>How often the subject is named, by how much is forgotten, at equal error</title>'
+           '<rect width="100%" height="100%" fill="#ffffff"/>'
+           f'<text x="{L}" y="26" font-size="16" font-weight="600" fill="#191919">'
+           'Defocus keeps the subject longer than removal; plain blur longest</text>'
+           f'<text x="{L}" y="46">Subject named by two vision models, 84 photos, equal error at each level. '
+           'Bands: 95% intervals</text>']
+    for v in (0, 0.25, 0.5, 0.75, 1):
+        out.append(f'<path d="M{L} {Y(v):.1f}h{W}" stroke="#e6e6e6"/>'
+                   f'<text x="{L - 8}" y="{Y(v) + 4:.1f}" text-anchor="end">{v:.0%}</text>')
+    for a in ANCHORS:
+        out.append(f'<text x="{X(a):.1f}" y="{T + H + 20}" text-anchor="middle">{a:.0%}</text>')
+    out.append(f'<text x="{L + W / 2}" y="{T + H + 42}" text-anchor="middle">'
+               'Forgotten by hard removal; the others are set to the same error</text>')
+    rng, left = np.random.default_rng(0), L
+    for m, label, color in (("blurred memory", "plain blur of the memory", "#257de0"),
+                            ("defocus", "defocus (experimental)", "#f47230"),
+                            ("remove", "remove (default)", "#00b894")):
+        g = R.grid("caption", m, "error")
+        mean = g.mean(0)
+        lo, hi = np.percentile(g[rng.integers(0, len(g), (4000, len(g)))].mean(1), [2.5, 97.5], axis=0)
+        band = [f"{X(a):.1f} {Y(v):.1f}" for a, v in zip(ANCHORS, hi)]
+        band += [f"{X(a):.1f} {Y(v):.1f}" for a, v in list(zip(ANCHORS, lo))[::-1]]
+        line_ = "L".join(f"{X(a):.1f} {Y(v):.1f}" for a, v in zip(ANCHORS, mean))
+        out.append(f'<path d="M{"L".join(band)}Z" fill="{color}" opacity=".12"/>'
+                   f'<path d="M{line_}" fill="none" stroke="{color}" stroke-width="2" '
+                   'stroke-linejoin="round" stroke-linecap="round"/>')
+        out += [f'<circle cx="{X(a):.1f}" cy="{Y(v):.1f}" r="4" fill="{color}" stroke="#fff" '
+                'stroke-width="2" paint-order="stroke"/>' for a, v in zip(ANCHORS, mean)]
+        out.append(f'<circle cx="{left + 5}" cy="66" r="4" fill="{color}"/>'
+                   f'<text x="{left + 15}" y="70" fill="#191919">{label}</text>')
+        left += 40 + 7 * len(label)
+    path.write_text("\n".join(out) + "\n</svg>\n")
+
+
 def timing() -> None:
     from agvm import decay_series, encode_image, render_memory
+    from agvm.styles import STYLES
     items, out = photos("test")[::12], []
     for path, _, _ in items:
         memory = encode_image(bench.load(path), detail="high")
-        for style in ("remove", "soften", "fade", "desaturate", "simplify", "progressive", "defocus"):
-            t0 = time.perf_counter()
-            series = decay_series(memory, ANCHORS, style=style)
-            t1 = time.perf_counter()
-            for m in series:
-                render_memory(m, (512, 512))
-            t2 = time.perf_counter()
-            out.append({"image": path.name, "variant": style, "decay9_ms": 1e3 * (t1 - t0),
-                        "render9_ms": 1e3 * (t2 - t1)})
+        spent = {}
+        for _ in range(5):                      # the best of five, since other programs only slow it down
+            for style in STYLES:
+                t0 = time.perf_counter()
+                series = decay_series(memory, ANCHORS, style=style)
+                t1 = time.perf_counter()
+                for m in series:
+                    render_memory(m, (512, 512))
+                spent.setdefault(style, []).append((t1 - t0, time.perf_counter() - t1))
+        for style, runs in spent.items():
+            out.append({"image": path.name, "variant": style, "decay9_ms": 1e3 * min(r[0] for r in runs),
+                        "render9_ms": 1e3 * min(r[1] for r in runs)})
     bench.save("degradation-timing", out, machine=f"{platform.system()} {platform.machine()}, "
                f"Python {platform.python_version()}, NumPy {np.__version__}")
     print(bench.table(out, ["decay9_ms", "render9_ms"]))
@@ -431,6 +477,8 @@ if __name__ == "__main__":
         evaluate("test", TEST, baselines=True)
     elif what == "percent":
         evaluate("percent", TEST, baselines=False, work=percent_worker)
+    elif what == "chart":
+        chart()
     elif what == "disagree":
         disagree()
     elif what == "timing":

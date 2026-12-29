@@ -17,6 +17,7 @@ picture ──images──▶ encoder ──▶ Memory (graph of nodes) ──io
 | `sharing`, `canonical` | Store repeated structure once |
 | `primitives`, `shapes`, `render` | Draw nodes |
 | `decay`, `importance` | Rank parts and forget them |
+| `styles` | Experimental: how a shape wears out before it is forgotten |
 | `memory`, `io`, `recall`, `update` | Data model, files, checks, concepts |
 | `rgbd` | Experimental color + depth layers |
 | `cli`, `animation`, `gallery`, `inspect` | Command line and pictures of memories |
@@ -50,6 +51,15 @@ Because every strength is a cut through one ranking, a forgotten layer never ret
 
 "Restores the most picture" is set by the importance model: `error` (default), `contrast`, `structure`, `saliency` or `combined`. See the [benchmarks](BENCHMARKS.md) for why `error` is the default.
 
+### Styles (experimental)
+
+`style` changes what happens to shapes near the cut; the ranking stays the same.
+
+- **Gradual styles** (`soften`, `fade`, `desaturate`, `simplify`, `progressive`, or several joined with `+`) keep everything `remove` keeps, plus the shapes that were just cut. Those age from 0 to 1 over `spread` further budgets and then disappear.
+- **`defocus`** keeps exactly what `remove` keeps and blurs all of it. The blur grows with the average distance between the remaining shapes. It is written into the shapes: larger ones get soft edges, and ones smaller than the blur become faint blobs.
+
+Colors are solved again in every style. [DEGRADATION.md](DEGRADATION.md) has the test.
+
 ## File format (schema 3)
 
 ```jsonc
@@ -80,3 +90,5 @@ Because every strength is a cut through one ranking, a forgotten layer never ret
 | `interpretation` | Nothing. It names evidence by node id |
 
 Files are strict JSON (an infinite PSNR is stored as `null`) and are replaced atomically. Loading rejects unknown versions, missing nodes and cycles with a `MemoryFormatError`. Schemas 1 and 2 still load.
+
+**Schema 4** adds one optional shape parameter, `soft`, from 0 to 1: the share of the radius over which the edge fades. It is written only when a memory uses it, so files made with the default style stay at schema 3.
