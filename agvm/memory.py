@@ -15,7 +15,8 @@ from typing import Any, Dict, List, Optional
 
 
 SCHEMA_VERSION = 3
-SUPPORTED_VERSIONS = (1, 2, 3)
+SOFT_SCHEMA_VERSION = 4     # written only when a shape uses ``soft``, which v3 readers would ignore
+SUPPORTED_VERSIONS = (1, 2, 3, 4)
 # v1: 2D only. v2: optional ``dims`` (2 or 3) with a unit-cube frame for 3D.
 # v3: ellipse / triangle / rectangle nodes, optional ``rotate`` and ``alpha``
 # on shapes, and default-valued node fields may be omitted. Older files load
@@ -162,7 +163,8 @@ class Memory:
                 "extent": [[-1.0, 1.0], [-1.0, 1.0]],
             }
         return {
-            "schema_version": self.schema_version,
+            "schema_version": SOFT_SCHEMA_VERSION if any(
+                "soft" in n.params for n in self.nodes.values()) else self.schema_version,
             "dims": self.dims,
             "frame": frame,
             "root_id": self.root_id,

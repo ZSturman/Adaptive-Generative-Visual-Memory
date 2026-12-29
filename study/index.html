@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<link rel="icon" href="data:,">
+<title>What does this picture show?</title>
+<style>
+:root { color-scheme: light; --bg:#8b8f8d; --panel:#f3f5f4; --ink:#1b2422; --dim:#4a5552; --line:#b6bdba; --go:#1b2422; }
+* { box-sizing:border-box; }
+body { margin:0; min-height:100vh; min-height:100dvh; background:var(--bg); color:var(--ink); font:17px/1.5 ui-sans-serif, system-ui, sans-serif; display:grid; place-items:center; }
+main { width:min(620px, 100vw); padding:16px; }
+.card { background:var(--panel); border-radius:8px; padding:24px; }
+h1 { font-size:24px; line-height:1.25; margin:0 0 12px; }
+p, ul { margin:0 0 12px; } ul { padding-left:22px; } li { margin-bottom:4px; }
+button { font:inherit; font-weight:600; border:0; border-radius:6px; background:var(--go); color:#fff; padding:11px 18px; min-height:46px; cursor:pointer; }
+button.quiet { background:none; color:var(--ink); box-shadow:inset 0 0 0 1px var(--dim); font-weight:400; }
+button:disabled { opacity:.45; cursor:default; }
+:focus-visible { outline:3px solid #1b63c4; outline-offset:2px; }
+label { display:block; margin-bottom:12px; }
+input[type=text], input[type=number] { font:inherit; width:100%; padding:10px; border:1px solid var(--dim); border-radius:6px; background:#fff; color:var(--ink); }
+fieldset { border:0; padding:0; margin:14px 0; } legend { padding:0; margin-bottom:6px; }
+.scale { display:flex; gap:8px; flex-wrap:wrap; } .scale label { flex:1 1 60px; margin:0; text-align:center; border:1px solid var(--dim); border-radius:6px; padding:8px 4px; background:#fff; cursor:pointer; }
+.scale label:has(:checked) { background:var(--go); color:#fff; } .scale input { position:absolute; opacity:0; }
+.scale label:has(:focus-visible) { outline:3px solid #1b63c4; outline-offset:2px; }
+.stage { display:grid; place-items:center; height:min(480px, 62vh); }
+.stage img { max-width:100%; max-height:100%; object-fit:contain; display:block; }
+.under { display:flex; justify-content:space-between; align-items:center; gap:12px; margin-top:14px; min-height:50px; }
+.row { display:flex; gap:10px; flex-wrap:wrap; margin-top:16px; }
+small { color:var(--dim); } .err { color:#a3230f; min-height:1.5em; margin:0; }
+[hidden] { display:none !important; }
+</style>
+</head>
+<body><main id="app" aria-live="off"></main>
+<script>
+const app = document.getElementById("app"), KEY = "agvm-study";
+const el = (html) => { const t = document.createElement("template"); t.innerHTML = html.trim(); return t.content.firstElementChild; };
+let plan, data, images = {};
+const save = () => localStorage.setItem(KEY, JSON.stringify(data));
+const show = (html) => { const n = el(html); app.replaceChildren(n); scrollTo(0, 0); return n; };
+
+function number() {
+  const n = show(`<form class="card"><h1>What does this picture show?</h1>
+    <label>Your participant number (you were given it)<br><input id="p" type="number" min="1" max="${plan.people}" required inputmode="numeric"></label>
+    <button>Continue</button></form>`);
+  n.onsubmit = e => { e.preventDefault(); begin(+n.querySelector("#p").value); };
+}
+function begin(p) {
+  let old = null;
+  try { old = JSON.parse(localStorage.getItem(KEY)); } catch { /* start again */ }
+  if (old && old.participant === p && old.build === plan.build) { data = old; return data.trials.length >= plan.trials[p - 1].length ? finish() : welcomeBack(); }
+  if (old) return clash(old, p);
+  fresh(p);
+}
+function fresh(p) { data = { build: plan.build, participant: p, consent: false, trials: [] }; consent(); }
+function clash(old, p) {
+  const n = show(`<div class="card"><h1>There are answers from participant ${old.participant} on this device</h1>
+    <p>${old.trials.length} pictures were answered. Save them before you start with participant ${p}.</p>
+    <div class="row"><button id="s">Save their answers</button><button id="d" class="quiet" disabled>Delete them and start participant ${p}</button></div></div>`);
+  n.querySelector("#s").onclick = () => { download(old); n.querySelector("#d").disabled = false; };
+  n.querySelector("#d").onclick = () => { localStorage.removeItem(KEY); fresh(p); };
+}
+function welcomeBack() {
+  if (!data.consent) return consent();
+  show(`<div class="card"><h1>Welcome back</h1><p>${data.trials.length} of ${plan.trials[data.participant - 1].length} pictures are done. Your answers are still on this device.</p><button>Continue</button></div>`)
+    .querySelector("button").onclick = next;
+}
+function consent() {
+  const n = show(`<div class="card"><h1>What does this picture show?</h1>
+    <p>We are testing software that simplifies pictures. We want to know when people can still tell what a picture shows. <b>This is a test of the software, not of you or your memory.</b></p>
+    <ul><li>It takes about 20 minutes: 2 practice pictures, then ${plan.trials[0].length}.</li>
+    <li>We store your participant number, your answers, and their timing. No name, contact details or IP address.</li>
+    <li>Answers stay on this device until you or the person running the study saves the file at the end.</li>
+    <li>You can stop at any time and have your answers deleted, without giving a reason.</li></ul>
+    <label><input type="checkbox" id="ok"> I am 18 or older, I have read this, and I want to take part.</label>
+    <button disabled>Start</button></div>`);
+  const b = n.querySelector("button");
+  n.querySelector("#ok").onchange = e => { b.disabled = !e.target.checked; };
+  b.onclick = () => { data.consent = true; save(); howto(); };
+}
+function howto() {
+  show(`<div class="card"><h1>How it works</h1><ul>
+    <li>Each picture starts simplified and becomes clearer every ${plan.seconds} seconds.</li>
+    <li>As soon as you think you know what it shows, press <b>I know it</b> or the space bar. Guessing is fine.</li>
+    <li>Type the main subject in a few words, such as “a dog” or “a street”, and how sure you are.</li>
+    <li>The picture then goes on. If you change your mind, press again.</li>
+    <li>At the end you see the original and say what it shows.</li></ul>
+    <p>The first two are practice.</p><button>Start practice</button></div>`).querySelector("button").onclick = next;
+}
+function next() {
+  const k = data.trials.length, list = plan.trials[data.participant - 1];
+  if (k >= list.length) return finish();
+  if (k === plan.practice && !data.started) {
+    data.started = true; save();
+    return void (show(`<div class="card"><h1>Practice is over</h1><p>Now ${list.length - plan.practice} pictures. You can take a break between any two.</p><button>Continue</button></div>`).querySelector("button").onclick = next);
+  }
+  load(list[k]).then(trial).catch(() => {
+    show(`<div class="card"><h1>A picture did not load</h1><p>Your answers so far are safe. Check the connection and try again.</p><button>Try again</button></div>`).querySelector("button").onclick = next;
+  });
+}
+const load = async (t) => {
+  const urls = [...t.frames, t.photo];
+  t.images = await Promise.all(urls.map(async u => { const i = new Image(); i.src = u; await i.decode(); i.alt = ""; return i; }));
+  return t;
+};
+function trial(t) {
+  const k = data.trials.length, list = plan.trials[data.participant - 1], levels = t.frames.length;
+  const label = k < plan.practice ? `Practice ${k + 1} of ${plan.practice}` : `Picture ${k - plan.practice + 1} of ${list.length - plan.practice}`;
+  const n = show(`<div class="card"><div class="stage"></div>
+    <div class="under"><small>${label}</small><button id="know">I know it <small style="color:inherit">(space)</small></button></div></div>`);
+  const stage = n.querySelector(".stage"), know = n.querySelector("#know"), answers = [];
+  let level = 0, clock = 0, last = performance.now(), running = true, timer;
+  const put = () => stage.replaceChildren(t.images[level]);
+  put();
+  const tick = () => {
+    const now = performance.now();
+    if (running && !document.hidden) clock += Math.min(now - last, 500);   // a hidden tab does not use up time
+    last = now;
+    if (clock >= plan.seconds * 1000) { clock = 0; if (++level >= levels) return done(); put(); }
+  };
+  timer = setInterval(tick, 50);
+  const press = () => {
+    if (!running) return;
+    running = false;
+    const entry = { level, seconds: +(level * plan.seconds + clock / 1000).toFixed(2) };
+    ask(entry, () => { answers.push(entry); app.replaceChildren(n); last = performance.now(); running = true; know.firstChild.data = "Change my answer "; });
+  };
+  know.onclick = press;
+  const key = e => { if (e.code === "Space" && running && app.contains(n)) { e.preventDefault(); press(); } };
+  addEventListener("keydown", key);
+  function done() {
+    clearInterval(timer); removeEventListener("keydown", key); running = false;
+    const said = answers.length ? answers.at(-1).text : "";
+    const f = show(`<form class="card"><div class="stage"></div><p style="margin-top:14px">This is the original. What does it show?</p>
+      <input id="t" type="text" maxlength="120" autocomplete="off" aria-label="What the original shows">
+      <div class="row">${said ? `<button type="button" id="same" class="quiet"></button>` : ""}<button>Next picture</button></div><p class="err" role="alert"></p></form>`);
+    f.querySelector(".stage").append(t.images[levels]);
+    const store = text => { data.trials.push({ id: t.id, practice: k < plan.practice, answers, original: text }); save(); next(); };
+    if (said) { const s = f.querySelector("#same"); s.textContent = `Same: “${said}”`; s.onclick = () => store(said); }
+    f.onsubmit = e => { e.preventDefault(); const v = f.querySelector("#t").value.trim(); if (!v) { f.querySelector(".err").textContent = "Please type a few words."; return; } store(v); };
+    f.querySelector("#t").focus({ preventScroll: true });
+  }
+}
+function ask(entry, then) {
+  const n = show(`<form class="card"><label>What does the picture show?<br><input id="t" type="text" maxlength="120" autocomplete="off"></label>
+    <fieldset><legend>How sure are you?</legend><div class="scale">${["1 guess", "2", "3", "4", "5 certain"].map((s, i) => `<label><input type="radio" name="s" value="${i + 1}">${s}</label>`).join("")}</div></fieldset>
+    <button>Go on</button><p class="err" role="alert"></p></form>`);
+  n.querySelector("#t").focus();
+  n.onsubmit = e => {
+    e.preventDefault();
+    const text = n.querySelector("#t").value.trim(), s = n.querySelector("[name=s]:checked");
+    if (!text || !s) { n.querySelector(".err").textContent = text ? "Please say how sure you are." : "Please type a few words."; return; }
+    entry.text = text; entry.sure = +s.value; then();
+  };
+}
+function download(d) {
+  const a = Object.assign(document.createElement("a"), { download: `answers-${String(d.participant).padStart(2, "0")}.json`,
+    href: URL.createObjectURL(new Blob([JSON.stringify(d, null, 1)], { type: "application/json" })) });
+  a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+}
+function finish() {
+  const n = show(`<div class="card"><h1>Done. Thank you!</h1><p>Please save your answers and give the file to the person running the study.</p>
+    <div class="row"><button id="s">Save answers</button><button id="d" class="quiet">Delete my answers instead</button></div><p id="m" role="status"></p></div>`);
+  n.querySelector("#s").onclick = () => { download(data); n.querySelector("#m").textContent = `Saved as answers-${String(data.participant).padStart(2, "0")}.json.`; };
+  let sure = false;
+  n.querySelector("#d").onclick = e => {
+    if (!sure) { sure = true; e.target.textContent = "Press again to delete"; return; }
+    localStorage.removeItem(KEY); show(`<div class="card"><h1>Deleted</h1><p>Your answers are gone from this device.</p></div>`);
+  };
+}
+fetch("plan.json").then(r => { if (!r.ok) throw 0; return r.json(); }).then(p => {
+  plan = p;
+  const asked = +new URLSearchParams(location.search).get("p");
+  asked >= 1 && asked <= plan.people ? begin(Math.floor(asked)) : number();
+}).catch(() => show(`<div class="card"><h1>The study files are missing</h1><p>Run <code>python study/build.py</code> first.</p></div>`));
+</script>
+</body>
+</html>
