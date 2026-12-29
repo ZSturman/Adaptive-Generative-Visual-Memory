@@ -89,43 +89,54 @@ Labels do what they promise: about twice as many of the named parts are left at 
 - The 28 descriptions were written by an AI assistant from the original photos, one per photo.
 - Choosing among 28 options is easier than naming a picture unaided.
 
-## Part 2: a small study with people (not yet run)
+## Part 1b: other ways to forget
 
-**Purpose.** To see whether people agree with the automatic test, and to learn how large the effects are. It is exploratory. It cannot show anything about human memory, because nobody is asked to remember.
+A second automatic test, on 84 new photos and with a second viewer model, compares seven ways of forgetting with each other and with plain blur. It has its own page: [DEGRADATION.md](DEGRADATION.md).
 
-**Participants.** 16 adults with normal or corrected vision who have not seen the pictures. Unpaid volunteers are enough. With 16 people and 24 pictures, each condition gets 96 first answers.
+## Part 2: a small study with people (ready, not yet run)
 
-**Pictures.** 24 photos, six each of people, buildings, water scenes, and objects or animals. Use photos that are not famous and that the encoder was not tuned on. All are encoded at `high`.
+Everything needed is in [`study/`](../study/README.md): a page that shows the pictures, a rating sheet, and the analysis. This section is the plan. It was changed in December 2026, before anyone had taken part, to include the ways of forgetting tested in Part 1b.
 
-**Conditions.** Each person sees each picture in only one of four conditions, rotated in a Latin square so that every picture appears in every condition equally often:
+**Purpose.** To see whether people agree with the automatic test. It is exploratory. It cannot show anything about human memory, because nobody is asked to remember.
 
-| | Condition | Compared with A, it asks |
-|---|---|---|
-| A | Forgetting by `error` | – |
-| B | Forgetting by `random` | Does the order matter? |
-| C | Forgetting by `error`, with the subject labeled by hand | Do labels help? |
-| D | The photo blurred to the PSNR of A | Do shapes beat blur? |
+**Participants.** 16 adults with normal or corrected vision who have not seen the pictures. Unpaid volunteers are enough.
 
-**Procedure** (about 20 minutes, on their own computer)
+**Pictures.** 24 of the held-out CC0 photos, four each of people, animals, buildings, vehicles, food and objects, without famous places. All are encoded at `high`.
+
+**Conditions.** Each person sees each picture in one condition only, rotated so that every picture appears equally often in every condition:
+
+| Condition | Compared with `remove`, it asks |
+|---|---|
+| `remove`, the default | – |
+| `defocus` | Does losing focus help people as it helps the models? |
+| `progressive` | Does wearing shapes down gradually help? The models say no |
+| The full memory, blurred | Is plain blur better for people too? |
+
+Nine levels per picture, from most forgotten to least, have the same PSNR in all four conditions.
+
+**Procedure** (about 20 minutes, on a computer or tablet)
 
 1. Consent, then two practice pictures.
-2. A picture starts at strength 90% and becomes clearer in steps of 10%, every 3 seconds. The person presses a key when they think they know what it shows, and types it.
-3. The picture stays hidden while they type. They rate their confidence from 1 to 5. If the answer is wrong, the sequence goes on.
-4. At the end they see the untouched photo and type what it shows. This gives the ceiling.
+2. A picture starts at its most forgotten level and becomes clearer every 3 seconds. The person presses a key when they think they know what it shows, types it, and says how sure they are from 1 to 5.
+3. The picture is hidden while they type. Then the sequence goes on, whether the answer was right or not, and nothing says which. They may change their answer.
+4. At the end they see the original and say what it shows. This gives the ceiling.
 
 Going from forgotten to clear matters. In the other direction, people would already know the answer.
 
-**Scoring.** Two raters who cannot see the condition mark each answer as *subject* ("a parrot"), *scene* ("something outdoors") or *wrong*, using a list written beforehand. Report their agreement (Cohen's kappa) and settle differences by discussion.
+**Scoring.** Two raters who cannot see the condition mark each answer 2 (names the subject), 1 (only the scene, or something related) or 0. The report gives their agreement (Cohen's kappa). They settle differences by talking.
 
-**Main result.** The strength at which the subject is first named correctly, A against each of B, C and D. Report mean differences with 95% intervals, resampling both people and pictures. No other comparison counts as a finding; anything else is a lead for later.
+**Main result.** The level at which the subject is first named and not changed to something wrong afterwards. `defocus`, `progressive` and blur are each compared with `remove`: mean difference with a 95% interval, resampling both people and pictures. No other comparison counts as a finding.
+
+**How small a difference can it show?** With made-up participants, 16 people detect a true difference of 12 points of strength 95% of the time, 8 points about half the time, and 5 points 10% of the time. **A result of "no difference" would therefore only rule out large ones.** The made-up spread between people and pictures is a guess, so the real figures will differ.
 
 **What the results would mean**
 
 | Result | Next step |
 |---|---|
-| A is not better than B | The ranking adds nothing people notice. Drop the claim |
-| A is not better than D | Shapes are a style, not a better way to forget. Say so |
-| C is better than A | Work on finding subjects automatically |
-| People and CLIP rank the pictures alike (Spearman above 0.6) | Keep using the automatic test between studies |
+| `defocus` is better than `remove` | Consider making it the default |
+| `defocus` is not better, though the models say so | The models misjudge hard edges. Stop using them to choose between styles |
+| `progressive` is not better than `remove` | Keep it as an effect only |
+| Blur is better than `remove` | Confirms that shapes are a style and not a better way to forget |
+| People and models rank the pictures alike (Spearman above 0.6) | Keep using the automatic test between studies |
 
-**Care for participants.** Collect no names, contact details or IP addresses, only an age range if needed. Say plainly that this is a test of software and not of their memory. Anyone may stop at any time and have their answers deleted. If the work is done at or for an institution, ask its ethics board first.
+**Care for participants.** The page collects no names, contact details or IP addresses, and sends nothing. It says plainly that this is a test of software and not of anyone's memory. Anyone may stop at any time and have their answers deleted. If the work is done at or for an institution, ask its ethics board first.

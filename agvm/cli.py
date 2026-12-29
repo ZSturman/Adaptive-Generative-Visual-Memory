@@ -25,6 +25,7 @@ from .memory import Memory
 from .render import render_layers, render_memory, render_rgbd
 from .shapefit import DETAIL_LEVELS
 from .shapes import SHAPE_KINDS
+from .styles import DEFAULT_SPREAD, DEFAULT_STYLE, STYLES, parse_style
 
 SAMPLES = str(Path(__file__).resolve().parent / "sample_images")
 MAX_SIDE = 16384
@@ -60,6 +61,14 @@ def _number(kind, low, high=None):
             raise argparse.ArgumentTypeError(f"must be {span}, got {text}")
         return v
     return parse
+
+
+def _style(text: str) -> str:
+    try:
+        parse_style(text)
+    except ValueError as exc:
+        raise argparse.ArgumentTypeError(str(exc)) from None
+    return text
 
 
 def _stem(path: str) -> str:
@@ -109,17 +118,30 @@ def cmd_encode(args) -> int:
     return 0
 
 
+def _memory_from(args) -> Memory:
+    if args.input.endswith(SUFFIXES):
+        return load_memory(args.input)
+    return encode_image(args.input, detail=args.detail, progress=_progress)
+
+
+def cmd_styles(args) -> int:
+    from .animation import style_sheet
+    sheet = style_sheet(_memory_from(args), args.strengths, args.styles, args.size,
+                        args.importance, args.spread)
+    out = args.output or os.path.basename(_stem(args.input)) + ".styles.png"
+    _save_png(out, sheet)
+    print(f"{len(args.styles)} styles at {len(args.strengths)} strengths -> {out}")
+    return 0
+
+
 def cmd_forget(args) -> int:
     from .animation import fitted_size, forgetting_frames, save_animation
-    if args.input.endswith(SUFFIXES):
-        mem = load_memory(args.input)
-    else:
-        mem = encode_image(args.input, detail=args.detail, progress=_progress)
+    mem = _memory_from(args)
     still = args.output is not None and args.output.lower().endswith((".png", ".jpg", ".jpeg"))
     count = args.frames or (7 if still else 24)
     size = args.size or fitted_size(mem, 240 if still else 480)
     out = args.output or os.path.basename(_stem(args.input)) + ".forget.gif"
-    save_animation(out, forgetting_frames(mem, count, size, args.importance),
+    save_animation(out, forgetting_frames(mem, count, size, args.importance, args.style, args.spread),
                    frame_ms=args.frame_ms, bounce=not args.no_bounce)
     print(f"forgetting sequence ({count} frames, {size[0]}x{size[1]}) -> {out}")
     return 0
@@ -182,11 +204,12 @@ def cmd_compare(args) -> int:
 
 def cmd_decay(args) -> int:
     mem = load_memory(args.memory)
+    how = {"importance": args.importance, "style": args.style, "spread": args.spread}
     if args.strength is None:
         level = 1 if args.level is None else args.level
-        decayed, tag = decay_mod.apply_decay(mem, level, importance=args.importance), str(level)
+        decayed, tag = decay_mod.apply_decay(mem, level, **how), str(level)
     else:
-        decayed = decay_mod.apply_decay(mem, strength=args.strength, importance=args.importance)
+        decayed = decay_mod.apply_decay(mem, strength=args.strength, **how)
         tag = f"{args.strength:g}"
     out = save_memory(decayed, args.output or f"{_stem(args.memory)}.decay{tag}.json")
     print(f"decay {tag}: complexity {mem.total_complexity()} -> "
@@ -294,6 +317,16 @@ def build_parser() -> argparse.ArgumentParser:
                        default=decay_mod.DEFAULT_IMPORTANCE,
                        help="what counts as important (default %(default)s)")
 
+    def style_option(c):
+        c.add_argument("--style", type=_style, default=DEFAULT_STYLE, metavar="NAME",
+                       help="experimental: how shapes are forgotten: " + ", ".join(STYLES)
+                       + ", or a combination such as soften+fade (default %(default)s)")
+        spread_option(c)
+
+    def spread_option(c):
+        c.add_argument("--spread", type=_number(float, 0.01), default=DEFAULT_SPREAD, metavar="S",
+                       help="experimental: how long shapes linger in the gradual styles (default 1)")
+
     e = command("encode", cmd_encode, "Encode an image into a memory (JSON).")
     e.add_argument("image")
     e.add_argument("-o", "--output", help="default memories/<name>.json; .json.gz also works")
@@ -323,6 +356,19 @@ def build_parser() -> argparse.ArgumentParser:
     f.add_argument("--size", type=_size, metavar="WxH")
     detail_option(f)
     importance_option(f)
+    style_option(f)
+
+    st = command("styles", cmd_styles,
+                 "Experimental: compare ways of forgetting side by side in one picture.")
+    st.add_argument("input", help="image, or a memory .json")
+    st.add_argument("-o", "--output", help="default <name>.styles.png")
+    st.add_argument("--styles", nargs="+", type=_style, default=list(STYLES), metavar="NAME")
+    st.add_argument("--strengths", nargs="+", type=_number(float, 0, 1), metavar="S",
+                    default=[0, 0.2, 0.35, 0.5, 0.65, 0.8])
+    st.add_argument("--size", type=_size, metavar="WxH", help="size of each picture")
+    detail_option(st)
+    importance_option(st)
+    spread_option(st)
 
     r = command("render", cmd_render, "Render a memory to an image at any size.")
     r.add_argument("memory")
@@ -337,6 +383,7 @@ def build_parser() -> argparse.ArgumentParser:
                    help="1 (slight, default) to 6 (one color)")
     g.add_argument("--strength", type=_number(float, 0, 1), help="0 to 1, finer than --level")
     importance_option(d)
+    style_option(d)
     d.add_argument("-o", "--output")
 
     c = command("compare", cmd_compare, "Measure a memory's render against an image.")

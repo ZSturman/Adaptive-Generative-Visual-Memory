@@ -21,6 +21,7 @@ from PIL import Image
 from agvm import add_interpretation, encode_image
 from agvm.images import load_image_rgb
 from agvm.io import dumps
+from agvm.styles import STYLES
 from states import describe, inside
 
 HERE = Path(__file__).resolve().parent
@@ -28,7 +29,7 @@ ROOT = HERE.parent
 DIST = HERE / "dist"
 
 # Hand-drawn boxes (x0, y0, x1, y1; center 0, y down). AGVM does not find
-# objects by itself: these names are ours, just as a visitor's are theirs.
+# objects by itself: these names were added while building the demo.
 LABELS = {
     "coffee": {"cup": (-0.45, -0.95, 0.42, 0.15), "handle": (-0.38, 0.2, -0.1, 0.6),
                "spoon": (0.05, 0.15, 0.4, 0.75)},
@@ -47,15 +48,18 @@ def example(path: Path) -> dict:
         ids = inside(memory, box)
         if ids:
             add_interpretation(memory, memory.root_id, name, ids)
-    info, frames = describe(memory, np.asarray(im))
     base = f"examples/{path.stem}"
     im.save(DIST / f"{base}.jpg", quality=88)
-    Image.fromarray(np.concatenate(frames)).save(DIST / f"{base}.frames.webp", quality=88)
     (DIST / f"{base}.memory.json").write_text(dumps(memory))
-    (DIST / f"{base}.info.json").write_text(json.dumps(info, separators=(",", ":")))
+    ways = {}
+    for style in STYLES:                    # each is fetched only when a visitor chooses it
+        info, frames = describe(memory, np.asarray(im), style=style)
+        Image.fromarray(np.concatenate(frames)).save(DIST / f"{base}.{style}.webp", quality=86)
+        (DIST / f"{base}.{style}.json").write_text(json.dumps(info, separators=(",", ":")))
+        ways[style] = {"sheet": f"{base}.{style}.webp", "info": f"{base}.{style}.json"}
     print(path.stem, len(info["parts"]), "parts,", {x["name"]: len(x["evidence"]) for x in info["labels"]})
-    return {"name": path.stem.capitalize(), "source": f"{base}.jpg", "sheet": f"{base}.frames.webp",
-            "memory": f"{base}.memory.json", "info": f"{base}.info.json"}
+    return {"name": path.stem.capitalize(), "source": f"{base}.jpg",
+            "memory": f"{base}.memory.json", "ways": ways}
 
 
 def main() -> None:

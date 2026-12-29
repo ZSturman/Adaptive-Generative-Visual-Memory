@@ -3,13 +3,16 @@
     python benchmarks/degradation.py tune       # 28 development photos: choose settings
     python benchmarks/degradation.py tune2      # same photos: how much blur `defocus` needs
     python benchmarks/degradation.py test       # held-out CC0 photos: the comparison itself
-    python benchmarks/degradation.py report [tune|tune2|test]
+    python benchmarks/degradation.py percent    # test photos at equal strength; added after the test
+    python benchmarks/degradation.py report [tune|tune2|test|percent]
+    python benchmarks/degradation.py disagree   # why the measures contradict each other
     python benchmarks/degradation.py timing
 
-"Strength" means something different for every method, so methods are never
-compared at equal strength. For each photo, hard removal at strengths 10% to
-90% sets nine reference levels, and every other method is run at 81 settings
-and picked where it is closest to that level:
+"Strength" means something different for every method, so the test does not
+compare methods at equal strength (``percent`` does, as description). For each
+photo, hard removal at strengths 10% to 90% sets nine reference levels, and
+every other method is run at 81 settings and picked where it is closest to that
+level:
 
 * **equal error**: same PSNR against the original photo;
 * **equal size**: same number of gzipped bytes of the stored picture.
@@ -148,6 +151,33 @@ def worker(job):
     return rows
 
 
+def edges(picture) -> float:
+    """Mean size of the steps between neighboring pixels."""
+    x = picture.astype(float).mean(2)
+    return float(np.abs(np.diff(x, axis=0)).mean() + np.abs(np.diff(x, axis=1)).mean())
+
+
+def percent_worker(job):
+    """The styles at equal strength."""
+    from agvm import decay_series, encode_image, render_memory, styles
+    path, methods, detail, _ = job
+    t = bench.load(path)
+    h, w = t.shape[:2]
+    memory = encode_image(t, detail=detail)
+    full, sharp = render_memory(memory, (w, h)), edges(t)
+    rows = [{"image": path.name, "method": n, "criterion": "none", "anchor": 0.0, "pixels": p,
+             "edges": edges(p) / sharp} for n, p in (("photo", t), ("memory", full))]
+    for name, (style, spread, order, *blur) in methods.items():
+        styles.DEFOCUS = blur[0] if blur else styles.DEFOCUS
+        series = decay_series(memory, ANCHORS, style=style, spread=spread, importance=order)
+        for a, m in zip(ANCHORS, series):
+            pixels = render_memory(m, (w, h))
+            rows.append({"image": path.name, "method": name, "criterion": "percent", "anchor": a,
+                         "pixels": pixels, "strength": a, "bytes": core_bytes(m), "parts": len(m.nodes),
+                         "miss": 0.0, "edges": edges(pixels) / sharp})
+    return rows
+
+
 class Viewers:
     """Pick the best description, and the closest original, with two models."""
 
@@ -190,12 +220,12 @@ def lpips_all(distance, pairs, device):
     return out
 
 
-def evaluate(split: str, methods, baselines: bool, detail: str = "high") -> None:
+def evaluate(split: str, methods, baselines: bool, detail: str = "high", work=worker) -> None:
     from agvm.compare import ssim
     items = photos(split)
     names = [p.name for p, _, _ in items]
     viewers, distance = Viewers(items), bench.Perceptual()
-    rows = [r for rs in bench.pool(worker, [(p, methods, detail, baselines) for p, _, _ in items], WORKERS)
+    rows = [r for rs in bench.pool(work, [(p, methods, detail, baselines) for p, _, _ in items], WORKERS)
             for r in rs]
     pics = [r.pop("pixels") for r in rows]
     originals = {r["image"]: p for r, p in zip(rows, pics) if r["method"] == "photo"}
@@ -223,7 +253,8 @@ def evaluate(split: str, methods, baselines: bool, detail: str = "high") -> None
 
 METRICS = {"caption": ("caption_a", "caption_b"), "identity": ("identity_a", "identity_b"),
            "ssim": ("ssim",), "lpips": ("lpips",), "psnr": ("psnr",), "bytes": ("bytes",),
-           "parts": ("parts",), "caption_a": ("caption_a",), "caption_b": ("caption_b",)}
+           "parts": ("parts",), "miss": ("miss",), "edges": ("edges",),
+           "caption_a": ("caption_a",), "caption_b": ("caption_b",)}
 
 
 class Results:
@@ -298,7 +329,8 @@ def report(split: str) -> None:
         header("", "comparison", "at equal", "difference (95% interval)", "p (Holm)")
         for (h, a, b, c), (d, lo, hi, _), p in zip(HYPOTHESES, res, holm([r[3] for r in res])):
             line(h, f"{a} - {b}", c, f"{100 * d:+.1f} ({100 * lo:+.1f} to {100 * hi:+.1f})", f"{p:.4f}")
-    for criterion in ("error", "size"):
+    kinds = ("percent",) if split == "percent" else ("error", "size")
+    for criterion in kinds:
         print(f"\n### At equal {criterion}: mean over the nine levels\n")
         header("method", "named", "vs remove", "matched", "SSIM", "LPIPS", "PSNR", "bytes", "parts")
         for m in R.methods(criterion):
@@ -330,7 +362,44 @@ def report(split: str) -> None:
             line(kind, (g == kind).sum(),
                  *[f"{np.nanmean(R.grid('caption', m, 'error')[g == kind]):.0%}" for m in show])
     print("\nLargest matching error left:", {c: round(float(np.nanmax([abs(r["miss"]) for r in R.rows
-          if r["criterion"] == c and r["method"] != "downsampled WebP"])), 2) for c in ("error", "size")})
+          if r["criterion"] == c and r["method"] != "downsampled WebP"])), 2) for c in kinds})
+    if split == "test":
+        print("\nOnly where the error was matched within 0.5 dB (exploratory):\n")
+        header("method", "pairs left", "vs remove")
+        for m in R.methods("error")[1:]:
+            d = R.grid("caption", m, "error") - R.grid("caption", "remove", "error")
+            d[np.abs(R.grid("miss", m, "error")) > 0.5] = np.nan
+            line(m, f"{np.isfinite(d).mean():.0%}", f"{100 * np.nanmean(d):+.1f}")
+
+
+def disagree() -> None:
+    """Does a measure order pictures the way the viewers do? Exploratory."""
+    T, P = Results("test"), Results("percent")
+
+    def link(x, y, axis_mean):
+        """Correlation after taking out the mean over ``axis_mean`` (what is held constant)."""
+        x, y = (v - np.nanmean(v, axis=axis_mean, keepdims=True) for v in (x, y))
+        ok = np.isfinite(x) & np.isfinite(y)
+        return float(np.corrcoef(x[ok], y[ok])[0, 1])
+    # methods x photos x levels, higher = better for every measure
+    names = [m for m in T.methods("error") if "random" not in m]
+    named = np.array([T.grid("caption", m, "error") for m in names])
+    print("Correlation with the subject being named (positive = the measure agrees with the viewers)\n")
+    header("measure", "same method, more or less forgotten", "same photo and error, other method")
+    for k, sign in (("lpips", -1), ("ssim", 1), ("psnr", 1)):
+        v = sign * np.array([T.grid(k, m, "error") for m in names])
+        line(k.upper(), f"{link(v, named, 2):+.2f}",
+             "held equal" if k == "psnr" else f"{link(v, named, 0):+.2f}")
+    print("\nThe same shapes at the same strength, sharp or out of focus\n")
+    header("", "named", "matched", "LPIPS", "SSIM", "PSNR", "edges, photo = 1", "bytes")
+    for m in ("remove", "defocus"):
+        line(m, *[f.format(np.nanmean(P.grid(k, m, "percent"))) for k, f in (
+            ("caption", "{:.1%}"), ("identity", "{:.1%}"), ("lpips", "{:.3f}"), ("ssim", "{:.3f}"),
+            ("psnr", "{:.2f}"), ("edges", "{:.2f}"), ("bytes", "{:.0f}"))])
+    a, b = (np.array([P.grid(k, "defocus", "percent") - P.grid(k, "remove", "percent")
+                      for k in ("caption", "lpips")]))
+    print(f"\nOf {a.size} pairs: LPIPS prefers sharp in {(b > 0).mean():.0%}; the viewers prefer out of "
+          f"focus in {(a > 0).mean():.0%}, sharp in {(a < 0).mean():.0%}, neither in {(a == 0).mean():.0%}.")
 
 
 def timing() -> None:
@@ -360,6 +429,10 @@ if __name__ == "__main__":
         evaluate("tune2", TUNE2, baselines=True)
     elif what == "test":
         evaluate("test", TEST, baselines=True)
+    elif what == "percent":
+        evaluate("percent", TEST, baselines=False, work=percent_worker)
+    elif what == "disagree":
+        disagree()
     elif what == "timing":
         timing()
     elif what == "report":

@@ -551,8 +551,8 @@ def decay_series(memory: Memory, strengths: Sequence[float], *,
     memory holds more shapes than one made with ``remove`` at the same strength.
     """
     ops = parse_style(style)
-    if not spread > 0.0:
-        raise ValueError("spread must be positive")
+    if not 0.0 < spread < float("inf"):
+        raise ValueError(f"spread must be a positive number, got {spread}")
     for s in strengths:
         if not 0.0 <= s <= 1.0:
             raise ValueError(f"strength must be between 0 and 1, got {s}")

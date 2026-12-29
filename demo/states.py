@@ -17,6 +17,7 @@ from agvm.decay import DEFAULT_IMPORTANCE
 from agvm.io import dumps
 from agvm.memory import Memory
 from agvm.shapes import SHAPE_KINDS, geometry
+from agvm.styles import DEFAULT_STYLE
 
 STEPS = 25
 
@@ -107,12 +108,12 @@ def edit(memory, op):
     return m
 
 
-def describe(memory, rgb, progress=lambda done, total: None):
+def describe(memory, rgb, progress=lambda done, total: None, style=DEFAULT_STYLE):
     """Return ``(info, frames)``: JSON-ready facts and one render per distinct state."""
     h, w = rgb.shape[:2]
     states, frames, last = [], [], None
     strengths = [i / (STEPS - 1) for i in range(STEPS)]
-    for i, m in enumerate(decay_series(memory, strengths, importance=DEFAULT_IMPORTANCE)):
+    for i, m in enumerate(decay_series(memory, strengths, importance=DEFAULT_IMPORTANCE, style=style)):
         key = (m.metrics["decay_mse"], m.metrics["complexity_total"])
         if key != last:
             frames.append(render_memory(m, (w, h)))
@@ -123,7 +124,7 @@ def describe(memory, rgb, progress=lambda done, total: None):
         progress(i + 1, STEPS)
     labels = [{"id": n.id, "name": n.params["concept"], "evidence": n.evidence}
               for n in memory.nodes.values() if n.type == "interpretation"]
-    return {"w": w, "h": h, "frames": len(frames), "states": states,
+    return {"w": w, "h": h, "style": style, "frames": len(frames), "states": states,
             "parts": parts(memory), "labels": labels}, frames
 
 

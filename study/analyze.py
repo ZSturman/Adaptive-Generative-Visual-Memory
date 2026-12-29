@@ -95,6 +95,8 @@ def agree():
     print(f"Same mark: {np.mean([one[k] == two[k] for k in one]):.0%}, "
           f"Cohen's kappa {kappa([one[k] for k in one], [two[k] for k in one]):.2f}")
     differ = [k for k in one if one[k] != two[k]]
+    if differ and os.path.exists("settle.csv"):
+        sys.exit("settle.csv exists already; move it away first")
     write("settle.csv", [(f, f"marks: {one[f, a]} and {two[f, a]}", a, "") for f, a in differ])
     print(f"{len(differ)} answers to settle together -> settle.csv" if differ else "Nothing to settle.")
 
@@ -136,7 +138,8 @@ def difference(rows, a, b=AGAINST, rounds=4000, seed=0):
             n = (~np.isnan(g)).sum(0)
             both.append(np.where(n > 0, np.nansum(g, 0) / np.maximum(n, 1), np.nan))
         d = both[0] - both[1]
-        return d[~np.isnan(d)].mean()
+        d = d[~np.isnan(d)]
+        return d.mean() if len(d) else np.nan
     rng = np.random.default_rng(seed)
     P, F = len(people), len(files)
     boot = [mean(rng.integers(0, P, P), rng.integers(0, F, F)) for _ in range(rounds)]

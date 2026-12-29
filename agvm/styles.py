@@ -59,7 +59,9 @@ def ages(arrival: np.ndarray, budget: float, spread: float) -> np.ndarray:
     ``arrival`` is the effort at which the forgetting order reaches a shape.
     Budgets only shrink as strength grows, so a shape never gets younger.
     """
-    return np.clip((arrival / max(budget, 1e-9) - 1.0) / spread, 0.0, 1.0)
+    if budget <= 0.0:
+        return np.ones(np.shape(arrival))
+    return np.clip((arrival / budget - 1.0) / spread, 0.0, 1.0)
 
 
 def gray(color, amount: float) -> np.ndarray:
@@ -119,7 +121,7 @@ def defocused(type_: str, params: Dict[str, Any], sigma: Tuple[float, float]
     blob = type_ == "gaussian_blob"
     own = g[2:4] ** 2 * (1.0 if blob else 0.25)
     values, axes = np.linalg.eigh(turn @ np.diag(own) @ turn.T + np.diag(np.square(sigma)))
-    soft = 0.0 if blob else min(1.0, 2.0 * s / np.sqrt(g[2] * g[3]))
+    soft = 0.0 if blob else min(1.0, 2.0 * s / np.sqrt(max(g[2] * g[3], 1e-12)))
     # Variance and ink of a disk whose edge fades over ``soft`` of its radius.
     r = np.sqrt(values / (1.0 if blob else 0.25 + 0.226 * soft * soft))
     alpha *= g[2] * g[3] / (r[0] * r[1] * (1.0 + 0.2 * soft * soft))
