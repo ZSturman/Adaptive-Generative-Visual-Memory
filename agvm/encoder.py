@@ -149,8 +149,10 @@ def _refine_split(memory, target, X, Y, mask, cand: Candidate, depth, max_depth,
     pred = np.empty_like(target)
     for region in (pos, neg):
         scratch = Memory(root_id="", nodes={})
+        scratch._next = memory._next        # ids stay distinct when the halves are joined
         rid, _, c = _encode_region(scratch, target, X, Y, region, depth + 1, max_depth, lam,
                                    max_residual_layers=max_residual_layers)
+        memory._next = scratch._next
         rgb, _ = render_node(scratch, rid, X, Y)
         pred[region] = rgb[region]
         parts.append((scratch, rid))
@@ -302,4 +304,4 @@ def _renumber(memory: Memory) -> None:
         node.id = names[nid]
         node.children = [names[c] for c in node.children]
         nodes[node.id] = node
-    memory.nodes, memory.root_id = nodes, names[memory.root_id]
+    memory.nodes, memory.root_id, memory._next = nodes, names[memory.root_id], len(order)

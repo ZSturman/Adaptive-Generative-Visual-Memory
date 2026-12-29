@@ -25,7 +25,8 @@ OWN = re.compile(rf"https://(?:raw\.githubusercontent\.com/{REPO}/main|github\.c
 def links(online: bool) -> list:
     bad = []
     for doc in [ROOT / "README.md", ROOT / "CHANGELOG.md", ROOT / "demo/README.md",
-                ROOT / "study/README.md", *ROOT.glob("docs/*.md")]:
+                ROOT / "study/README.md", ROOT / "study/CHECKLIST.md",
+                ROOT / "demo/DEVICE_CHECKLIST.md", *ROOT.glob("docs/*.md")]:
         if subprocess.run(["git", "check-ignore", "-q", str(doc)], cwd=ROOT).returncode == 0:
             continue
         for url in sorted(set(re.findall(r"\]\((\S+?)\)", doc.read_text()))):

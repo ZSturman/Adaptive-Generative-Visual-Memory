@@ -8,6 +8,17 @@
 
 *Each row has the same error against the original.*
 
+**What kind of statement is what?**
+
+| Statement | Status |
+|---|---|
+| `defocus` beats `remove` for two vision models, at equal error and equal size | Shown in a planned test on 84 photos |
+| Gradual styles do not beat `remove` by a useful amount | Shown for `progressive` in the planned test. For the other styles, description only |
+| Plain blur beats all styles at equal error | Shown for `defocus` in the planned test. For the others, description only |
+| LPIPS rewards sharp edges even when they are in the wrong place | Hypothesis that fits the data |
+| People recognize more with `defocus` | Hypothesis. The [study](../study/CHECKLIST.md) is prepared, not run |
+| Any of this resembles human forgetting | Not claimed and not tested |
+
 ## The styles
 
 `remove` is the default and has not changed. The others are experimental: `agvm decay|forget --style NAME`, or `agvm styles photo.jpg -o sheet.png` for all of them.
@@ -166,4 +177,4 @@ python benchmarks/degradation.py test              # the whole test again
 
 Photos: 84 CC0 pictures from Wikimedia Commons, 12 of each kind. [`photos.json`](../benchmarks/photos/photos.json) lists author, source and description of each.
 
-**What repeats exactly.** We ran three photos again from a clean installation. At equal error, every picture had the same PSNR as in the stored results. File sizes vary by up to 6 bytes from run to run, because some node ids are random, so an equal-size match can land on a neighboring setting. Neither changes a conclusion. Other processors or library versions may place a few shapes differently.
+**What repeats exactly.** Pictures and strengths of the stored test were made again from a clean installation for three photos: at equal error, every PSNR was the same. File sizes in the stored results can be up to 6 bytes off, because forgotten memories contained one or two random ids at the time. Ids are now counted instead, so new runs give the same bytes every time, apart from time stamps. Sizes are also about 5 bytes smaller than in the stored results, which we left as they are. Other processors or library versions may place a few shapes differently.

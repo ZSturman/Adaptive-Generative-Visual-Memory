@@ -39,9 +39,22 @@ git push origin v0.2.0a1
 pip install git+https://github.com/ZSturman/Adaptive-Generative-Visual-Memory@620e872
 ```
 
+## Before releasing 0.3.0
+
+Needed:
+
+- [ ] 0.2.0a1 is on PyPI and installs, so that 0.3.0 is an update and not a first attempt.
+- [ ] CI is green on `main`, including the oldest supported versions.
+- [ ] The required steps of the [phone checklist](../demo/DEVICE_CHECKLIST.md) pass on one iPhone and one Android phone.
+- [ ] Default results still match the 0.2.0a1 baseline (`tests/test_baseline.py`).
+- [ ] New styles are still marked experimental everywhere, and the version number and changelog are final.
+
+**The study is not needed** for a release that keeps `remove` as the default. It is needed for any claim about people, and for changing the default.
+
 ## Worth doing next
 
-- **Run the study with people.** [`study/`](../study/README.md) has everything. It decides whether `defocus` should become the default, because the automatic measures contradict each other.
+- **Run the study with people.** [`study/`](../study/README.md) has everything. Start with the [checklist](../study/CHECKLIST.md). `defocus` stays experimental unless the result meets the [rule written beforehand](EVALUATION.md#when-would-defocus-become-the-default).
+- **Try the demo on real phones** with this [checklist](../demo/DEVICE_CHECKLIST.md).
 - **Close the rest of the gap to blur.** Softening shapes one by one [did not help](DEGRADATION.md). `defocus` halved the gap. Choosing the order by what viewers recognize, not by pixel error, has not been tried.
 - **Find subjects automatically**, as an optional extra. Labels protect parts but do not yet help recognition.
 - **SVG export**, so memories open in drawing tools.

@@ -36,7 +36,7 @@ Every choice minimizes `error + λ × complexity`, where complexity is roughly t
 2. **Shapes.** On a small working copy, the encoder proposes hundreds of ellipses, triangles, rectangles and soft blobs where the error is largest, refines the best few by hill climbing, and keeps the winner. The best color for a shape has a closed form. Colors of all shapes are re-solved together from time to time, and small final passes adjust everything jointly. Shapes that no longer pay for their complexity are dropped.
 3. **Sharing.** Identical or near-identical shapes are merged into one node drawn several times, if that lowers the score.
 
-A fixed `seed` gives the same memory on the same machine and library versions.
+A fixed `seed` gives the same memory on the same machine and library versions, byte for byte except for the time stamps in `history`. New nodes get the next free number (`n0`, `n1`, …), and a memory never reuses one.
 
 ## Forgetting
 

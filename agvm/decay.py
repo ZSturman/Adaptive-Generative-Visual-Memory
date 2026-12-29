@@ -37,7 +37,7 @@ import numpy as np
 
 from .frame import build_grid
 from .importance import ImportanceModel, working_grid
-from .memory import Memory, Node, new_id
+from .memory import Memory, Node
 from .primitives import BASE_COMPLEXITY
 from .render import _collect_3d_leaves, render_leaf_3d, render_node
 from .shapefit import solve_colors
@@ -69,7 +69,7 @@ def _unshare(memory: Memory, root_id: str) -> int:
             if refs[cid] > 1:
                 refs[cid] -= 1
                 node = Node.from_dict(copy.deepcopy(node.to_dict()))
-                node.id = new_id()
+                node.id = memory.new_id()
                 memory.add(node)
                 refs.update(node.children)
                 refs[node.id] = 1
@@ -342,7 +342,7 @@ class _Forgetter:
             record()
         if self.mem.nodes[self.base_id].type != "constant_color":
             mean = np.round(full.mean(axis=0), 4)
-            node = Node(id=new_id(), type="constant_color", params={"rgb": mean.tolist()},
+            node = Node(id=self.mem.new_id(), type="constant_color", params={"rgb": mean.tolist()},
                         complexity=BASE_COMPLEXITY["constant_color"])
             versions.append(_Base(node.id, {node.id: node.to_dict()},
                                   np.broadcast_to(mean, full.shape).astype(np.float32), 1))
@@ -531,6 +531,7 @@ class _Forgetter:
                 out.nodes[self.layers[i].leaf_id].params["color"] = [round(float(v), 4) for v in c]
             C = np.repeat(solved[1][:, None, :], self.X.size, axis=1)
         if ids:
+            out._next = self.mem._next      # clear of every id in the source, labels included
             out.root_id = out.new_node(
                 "composition", children=[base.root_id] + [self.layers[i].child_id for i in ids],
                 interpretations=list(self.root_labels), complexity=BASE_COMPLEXITY["composition"]).id

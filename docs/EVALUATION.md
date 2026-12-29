@@ -95,7 +95,7 @@ A second automatic test, on 84 new photos and with a second viewer model, compar
 
 ## Part 2: a small study with people (ready, not yet run)
 
-Everything needed is in [`study/`](../study/README.md): a page that shows the pictures, a rating sheet, and the analysis. This section is the plan. It was changed in December 2026, before anyone had taken part, to include the ways of forgetting tested in Part 1b.
+Everything needed is in [`study/`](../study/README.md): a page that shows the pictures, a rating sheet, the analysis, and a [checklist](../study/CHECKLIST.md). This section is the plan. It was changed in December 2026, before anyone had taken part, to include the ways of forgetting tested in Part 1b.
 
 **Purpose.** To see whether people agree with the automatic test. It is exploratory. It cannot show anything about human memory, because nobody is asked to remember.
 
@@ -133,10 +133,21 @@ Going from forgotten to clear matters. In the other direction, people would alre
 
 | Result | Next step |
 |---|---|
-| `defocus` is better than `remove` | Consider making it the default |
+| `defocus` is better than `remove` | Apply the rule below |
 | `defocus` is not better, though the models say so | The models misjudge hard edges. Stop using them to choose between styles |
 | `progressive` is not better than `remove` | Keep it as an effect only |
 | Blur is better than `remove` | Confirms that shapes are a style and not a better way to forget |
 | People and models rank the pictures alike (Spearman above 0.6) | Keep using the automatic test between studies |
+
+### When would `defocus` become the default?
+
+`remove` stays the default, and `defocus` stays marked as experimental, unless **all** of these hold. The rule was written before anyone took part.
+
+1. 16 complete participants, kappa of at least 0.6, and the originals named at least 90% of the time.
+2. The 95% interval of `defocus` − `remove` lies entirely above zero, and the difference is at least 5 points.
+3. `defocus` is not worse by more than 5 points on average for any of the six kinds of picture.
+4. The study matches methods at equal error only. At equal file size, the automatic test must still favor `defocus`.
+
+If only some hold, `defocus` stays an option and the result is published as it is. A change of default would come in a new minor version, with the old look still available as `--style remove`.
 
 **Care for participants.** The page collects no names, contact details or IP addresses, and sends nothing. It says plainly that this is a test of software and not of anyone's memory. Anyone may stop at any time and have their answers deleted. If the work is done at or for an institution, ask its ethics board first.

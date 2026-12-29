@@ -1,6 +1,6 @@
 # Study: what do people still recognize?
 
-Everything needed to run the 16-person study in [EVALUATION.md](../docs/EVALUATION.md). **Nobody has taken part yet.** The person running it needs about a day in total: 20 minutes per participant, and an hour or two for each of two raters.
+Everything needed to run the 16-person study in [EVALUATION.md](../docs/EVALUATION.md). **Nobody has taken part yet.** The [checklist](CHECKLIST.md) lists every step. The person running it needs about a day in total: 20 minutes per participant, and an hour or two for each of two raters.
 
 ## 1. Build it once
 
