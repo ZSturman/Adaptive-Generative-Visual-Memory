@@ -17,6 +17,7 @@ picture ──images──▶ encoder ──▶ Memory (graph of nodes) ──io
 | `sharing`, `canonical` | Store repeated structure once |
 | `primitives`, `shapes`, `render` | Draw nodes |
 | `decay`, `importance` | Rank parts and forget them |
+| `styles` | Experimental: how a shape wears out before it is forgotten |
 | `memory`, `io`, `recall`, `update` | Data model, files, checks, concepts |
 | `rgbd` | Experimental color + depth layers |
 | `cli`, `animation`, `gallery`, `inspect` | Command line and pictures of memories |
@@ -35,7 +36,7 @@ Every choice minimizes `error + λ × complexity`, where complexity is roughly t
 2. **Shapes.** On a small working copy, the encoder proposes hundreds of ellipses, triangles, rectangles and soft blobs where the error is largest, refines the best few by hill climbing, and keeps the winner. The best color for a shape has a closed form. Colors of all shapes are re-solved together from time to time, and small final passes adjust everything jointly. Shapes that no longer pay for their complexity are dropped.
 3. **Sharing.** Identical or near-identical shapes are merged into one node drawn several times, if that lowers the score.
 
-A fixed `seed` gives the same memory on the same machine and library versions.
+A fixed `seed` gives the same memory on the same machine and library versions, byte for byte except for the time stamps in `history`. New nodes get the next free number (`n0`, `n1`, …), and a memory never reuses one.
 
 ## Forgetting
 
@@ -49,6 +50,15 @@ A fixed `seed` gives the same memory on the same machine and library versions.
 Because every strength is a cut through one ranking, a forgotten layer never returns and complexity never rises. Evidence of a concept counts four times as much. Concept nodes are always kept.
 
 "Restores the most picture" is set by the importance model: `error` (default), `contrast`, `structure`, `saliency` or `combined`. See the [benchmarks](BENCHMARKS.md) for why `error` is the default.
+
+### Styles (experimental)
+
+`style` changes what happens to shapes near the cut; the ranking stays the same.
+
+- **Gradual styles** (`soften`, `fade`, `desaturate`, `simplify`, `progressive`, or several joined with `+`) keep everything `remove` keeps, plus the shapes that were just cut. Those age from 0 to 1 over `spread` further budgets and then disappear.
+- **`defocus`** keeps exactly what `remove` keeps and blurs all of it. The blur grows with the average distance between the remaining shapes. It is written into the shapes: larger ones get soft edges, and ones smaller than the blur become faint blobs.
+
+Colors are solved again in every style. [DEGRADATION.md](DEGRADATION.md) has the test.
 
 ## File format (schema 3)
 
@@ -80,3 +90,5 @@ Because every strength is a cut through one ranking, a forgotten layer never ret
 | `interpretation` | Nothing. It names evidence by node id |
 
 Files are strict JSON (an infinite PSNR is stored as `null`) and are replaced atomically. Loading rejects unknown versions, missing nodes and cycles with a `MemoryFormatError`. Schemas 1 and 2 still load.
+
+**Schema 4** adds one optional shape parameter, `soft`, from 0 to 1: the share of the radius over which the edge fades. It is written only when a memory uses it, so files made with the default style stay at schema 3.

@@ -2,9 +2,9 @@
 
 **[Open the demo](https://zsturman.github.io/Adaptive-Generative-Visual-Memory/)**
 
-Drag a slider to forget a picture, look at the shapes it is made of, edit or remove them, and name parts to see how long they last. Everything runs in the browser, so pictures are not uploaded.
+Drag a slider to forget a picture, choose how it is forgotten, compare two ways at equal strength or equal error, look at the shapes it is made of, edit or remove them, and name parts to see how long they last. Everything runs in the browser, so pictures are not uploaded.
 
-![The demo with the astronaut example, a quarter forgotten](../docs/images/demo.png)
+![The demo comparing removal with loss of focus at equal error](../docs/images/demo.png)
 
 ## Run it yourself
 
@@ -18,14 +18,19 @@ python -m http.server -d demo/dist 8000     # open http://localhost:8000
 
 ## How it works
 
-- **Examples** need no computation: the 25 stages are stored as pictures, along with the memory and its labels.
+- **Examples** need no computation: the 25 stages of each style are stored as pictures and loaded when chosen, along with the memory and its labels.
 - **Uploads, edits and new labels** run the real `agvm` package through [Pyodide](https://pyodide.org). The first use downloads about 10 MB from the jsDelivr CDN, which therefore sees the visitor's IP address but never the picture.
 - **Labels** in the examples were drawn by hand (see `LABELS` in `build.py`). AGVM does not recognize objects.
-- Uploads are reduced to 640 pixels first.
+- Uploads are reduced to 640 pixels first. Very large photos, and formats that only the browser knows (such as HEIC in Safari), are converted in the browser before that.
 
 ## Tested with
 
-The full flow (examples, slider, selecting, labeling, editing, removing, uploading, a broken file) passes in Chrome 159, Firefox 162 and WebKit 27.2, the engine of Safari, and in emulated iPhone 15 and Pixel 7 layouts. An upload took 6 to 10 seconds on a fast laptop. It has not been tried on a physical phone.
+[`check.py`](check.py) drives the page in Chrome 159, Firefox 162 and WebKit 27.2, the engine of Safari, and in emulated iPhone 15 and Pixel 7 layouts. It tries every style, both kinds of comparison, quick switching on a slow connection, a failed download, selecting, labeling, invalid edits, removing, uploading and a broken file. All five passed in December 2026. An upload took 8 to 13 seconds on a fast laptop, and another style of it up to 9. It has not been tried on a physical phone.
+
+```bash
+pip install playwright && playwright install firefox webkit    # and Google Chrome
+python demo/build.py && python demo/check.py
+```
 
 ## Hosting
 

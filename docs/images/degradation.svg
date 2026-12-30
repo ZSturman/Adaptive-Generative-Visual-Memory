@@ -1,0 +1,50 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 656 440" font-family="system-ui, sans-serif" font-size="13" fill="#666666"><title>How often the subject is named, by how much is forgotten, at equal error</title><rect width="100%" height="100%" fill="#ffffff"/><text x="56" y="26" font-size="16" font-weight="600" fill="#191919">Defocus keeps the subject longer than removal; plain blur longest</text><text x="56" y="46">Subject named by two vision models, 84 photos, equal error at each level. Bands: 95% intervals</text>
+<path d="M56 384.0h560" stroke="#e6e6e6"/><text x="48" y="388.0" text-anchor="end">0%</text>
+<path d="M56 309.0h560" stroke="#e6e6e6"/><text x="48" y="313.0" text-anchor="end">25%</text>
+<path d="M56 234.0h560" stroke="#e6e6e6"/><text x="48" y="238.0" text-anchor="end">50%</text>
+<path d="M56 159.0h560" stroke="#e6e6e6"/><text x="48" y="163.0" text-anchor="end">75%</text>
+<path d="M56 84.0h560" stroke="#e6e6e6"/><text x="48" y="88.0" text-anchor="end">100%</text>
+<text x="56.0" y="404" text-anchor="middle">10%</text>
+<text x="126.0" y="404" text-anchor="middle">20%</text>
+<text x="196.0" y="404" text-anchor="middle">30%</text>
+<text x="266.0" y="404" text-anchor="middle">40%</text>
+<text x="336.0" y="404" text-anchor="middle">50%</text>
+<text x="406.0" y="404" text-anchor="middle">60%</text>
+<text x="476.0" y="404" text-anchor="middle">70%</text>
+<text x="546.0" y="404" text-anchor="middle">80%</text>
+<text x="616.0" y="404" text-anchor="middle">90%</text>
+<text x="336.0" y="426" text-anchor="middle">Forgotten by hard removal; the others are set to the same error</text>
+<path d="M56.0 84.0L126.0 85.8L196.0 92.9L266.0 109.0L336.0 135.8L406.0 191.1L476.0 260.8L546.0 332.2L616.0 350.1L616.0 378.6L546.0 367.9L476.0 309.0L406.0 244.7L336.0 180.4L266.0 141.1L196.0 116.1L126.0 101.9L56.0 92.9Z" fill="#257de0" opacity=".12"/><path d="M56.0 87.6L126.0 92.9L196.0 103.6L266.0 125.1L336.0 157.2L406.0 217.9L476.0 285.8L546.0 351.9L616.0 366.1" fill="none" stroke="#257de0" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+<circle cx="56.0" cy="87.6" r="4" fill="#257de0" stroke="#fff" stroke-width="2" paint-order="stroke"/>
+<circle cx="126.0" cy="92.9" r="4" fill="#257de0" stroke="#fff" stroke-width="2" paint-order="stroke"/>
+<circle cx="196.0" cy="103.6" r="4" fill="#257de0" stroke="#fff" stroke-width="2" paint-order="stroke"/>
+<circle cx="266.0" cy="125.1" r="4" fill="#257de0" stroke="#fff" stroke-width="2" paint-order="stroke"/>
+<circle cx="336.0" cy="157.2" r="4" fill="#257de0" stroke="#fff" stroke-width="2" paint-order="stroke"/>
+<circle cx="406.0" cy="217.9" r="4" fill="#257de0" stroke="#fff" stroke-width="2" paint-order="stroke"/>
+<circle cx="476.0" cy="285.8" r="4" fill="#257de0" stroke="#fff" stroke-width="2" paint-order="stroke"/>
+<circle cx="546.0" cy="351.9" r="4" fill="#257de0" stroke="#fff" stroke-width="2" paint-order="stroke"/>
+<circle cx="616.0" cy="366.1" r="4" fill="#257de0" stroke="#fff" stroke-width="2" paint-order="stroke"/>
+<circle cx="61" cy="66" r="4" fill="#257de0"/><text x="71" y="70" fill="#191919">plain blur of the memory</text>
+<path d="M56.0 123.3L126.0 139.4L196.0 146.5L266.0 159.0L336.0 175.1L406.0 242.9L476.0 307.2L546.0 351.9L616.0 357.2L616.0 382.2L546.0 378.6L476.0 351.9L406.0 296.5L336.0 228.6L266.0 210.8L196.0 192.9L126.0 187.6L56.0 166.1Z" fill="#f47230" opacity=".12"/><path d="M56.0 144.7L126.0 162.6L196.0 169.7L266.0 184.0L336.0 201.9L406.0 269.7L476.0 330.4L546.0 366.1L616.0 371.5" fill="none" stroke="#f47230" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+<circle cx="56.0" cy="144.7" r="4" fill="#f47230" stroke="#fff" stroke-width="2" paint-order="stroke"/>
+<circle cx="126.0" cy="162.6" r="4" fill="#f47230" stroke="#fff" stroke-width="2" paint-order="stroke"/>
+<circle cx="196.0" cy="169.7" r="4" fill="#f47230" stroke="#fff" stroke-width="2" paint-order="stroke"/>
+<circle cx="266.0" cy="184.0" r="4" fill="#f47230" stroke="#fff" stroke-width="2" paint-order="stroke"/>
+<circle cx="336.0" cy="201.9" r="4" fill="#f47230" stroke="#fff" stroke-width="2" paint-order="stroke"/>
+<circle cx="406.0" cy="269.7" r="4" fill="#f47230" stroke="#fff" stroke-width="2" paint-order="stroke"/>
+<circle cx="476.0" cy="330.4" r="4" fill="#f47230" stroke="#fff" stroke-width="2" paint-order="stroke"/>
+<circle cx="546.0" cy="366.1" r="4" fill="#f47230" stroke="#fff" stroke-width="2" paint-order="stroke"/>
+<circle cx="616.0" cy="371.5" r="4" fill="#f47230" stroke="#fff" stroke-width="2" paint-order="stroke"/>
+<circle cx="269" cy="66" r="4" fill="#f47230"/><text x="279" y="70" fill="#191919">defocus (experimental)</text>
+<path d="M56.0 126.9L126.0 166.1L196.0 205.4L266.0 248.3L336.0 310.8L406.0 341.1L476.0 328.6L546.0 348.3L616.0 359.0L616.0 382.2L546.0 375.1L476.0 366.1L406.0 371.5L336.0 353.6L266.0 298.3L196.0 262.6L126.0 217.9L56.0 173.3Z" fill="#00b894" opacity=".12"/><path d="M56.0 148.3L126.0 191.1L196.0 234.0L266.0 273.3L336.0 332.2L406.0 357.2L476.0 348.3L546.0 362.6L616.0 371.5" fill="none" stroke="#00b894" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+<circle cx="56.0" cy="148.3" r="4" fill="#00b894" stroke="#fff" stroke-width="2" paint-order="stroke"/>
+<circle cx="126.0" cy="191.1" r="4" fill="#00b894" stroke="#fff" stroke-width="2" paint-order="stroke"/>
+<circle cx="196.0" cy="234.0" r="4" fill="#00b894" stroke="#fff" stroke-width="2" paint-order="stroke"/>
+<circle cx="266.0" cy="273.3" r="4" fill="#00b894" stroke="#fff" stroke-width="2" paint-order="stroke"/>
+<circle cx="336.0" cy="332.2" r="4" fill="#00b894" stroke="#fff" stroke-width="2" paint-order="stroke"/>
+<circle cx="406.0" cy="357.2" r="4" fill="#00b894" stroke="#fff" stroke-width="2" paint-order="stroke"/>
+<circle cx="476.0" cy="348.3" r="4" fill="#00b894" stroke="#fff" stroke-width="2" paint-order="stroke"/>
+<circle cx="546.0" cy="362.6" r="4" fill="#00b894" stroke="#fff" stroke-width="2" paint-order="stroke"/>
+<circle cx="616.0" cy="371.5" r="4" fill="#00b894" stroke="#fff" stroke-width="2" paint-order="stroke"/>
+<circle cx="463" cy="66" r="4" fill="#00b894"/><text x="473" y="70" fill="#191919">remove (default)</text>
+</svg>

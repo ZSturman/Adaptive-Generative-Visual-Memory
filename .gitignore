@@ -55,3 +55,11 @@ Icon?
 # Benchmark corpus (downloaded on demand)
 benchmarks/.corpus/
 demo/dist/
+
+# Study: built pages, the key to them, and answers from participants
+study/dist/
+study/key.json
+answers*/
+answers-*.json
+rate-*.csv
+settle.csv

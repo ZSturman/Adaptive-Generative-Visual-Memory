@@ -26,8 +26,10 @@ button[aria-pressed=true] { border-color:var(--ink); box-shadow:inset 0 0 0 1px 
 figure { margin:0; min-width:0; }
 canvas { display:block; width:100%; height:auto; background:var(--line); border-radius:3px; }
 figcaption { display:flex; justify-content:space-between; gap:12px; font-size:14px; color:var(--dim); padding-top:6px; font-variant-numeric:tabular-nums; }
+figcaption select { font-size:14px; min-height:34px; padding:3px 6px; max-width:100%; }
 .film { position:relative; margin-top:20px; }
 #strip { height:64px; width:100%; object-fit:cover; border-radius:3px; }
+#matchrow:not([hidden]) { display:block; }
 #labels li .name { overflow-wrap:anywhere; }
 #slider { position:absolute; inset:0; width:100%; height:64px; margin:0; appearance:none; -webkit-appearance:none; background:none; cursor:ew-resize; }
 #slider::-webkit-slider-runnable-track { height:64px; background:none; }
@@ -57,6 +59,8 @@ progress { width:180px; accent-color:var(--mark); vertical-align:middle; }
 footer { margin-top:34px; border-top:1px solid var(--line); padding-top:16px; font-size:14px; }
 @media (max-width:760px) { .inspect { grid-template-columns:1fr; } }
 @media (max-width:560px) { .pair { gap:8px; } figcaption { flex-direction:column; gap:0; } }
+/* iOS zooms the whole page when a control with smaller text gets the focus. */
+@media (pointer:coarse), (max-width:760px) { figcaption select, textarea, input[type=text] { font-size:16px; } figcaption select, #labels button { min-height:44px; } }
 </style>
 </head>
 <body>
@@ -73,15 +77,17 @@ footer { margin-top:34px; border-top:1px solid var(--line); padding-top:16px; fo
   <p id="status" role="status"></p>
 
   <div class="pair">
-    <figure><canvas id="source" role="img" aria-label="Original picture"></canvas><figcaption><span>Original</span><span id="srcinfo"></span></figcaption></figure>
-    <figure><div class="stage"><canvas id="memory" role="img" aria-label="The memory at the chosen strength"></canvas><canvas id="overlay" aria-hidden="true"></canvas></div><figcaption><span id="label">Memory</span><span id="meminfo"></span></figcaption></figure>
+    <figure><canvas id="source" role="img" aria-label="Original picture"></canvas><figcaption><select id="left" aria-label="What to show on the left"><option value="">Original</option></select><span id="srcinfo"></span></figcaption></figure>
+    <figure><div class="stage"><canvas id="memory" role="img" aria-label="The memory at the chosen strength"></canvas><canvas id="overlay" aria-hidden="true"></canvas></div><figcaption><select id="way" aria-label="Way of forgetting"></select><span id="meminfo"></span></figcaption></figure>
   </div>
 
   <div class="film">
     <canvas id="strip" aria-hidden="true"></canvas>
     <input id="slider" type="range" min="0" max="24" value="0" aria-label="Forgetting strength">
   </div>
-  <div class="ends"><span>Full memory</span><span>One color</span></div>
+  <div class="ends"><span>Full memory</span><span id="label" aria-hidden="true"></span><span>One color</span></div>
+  <p id="wayinfo" style="margin-top:14px; min-height:3em"></p>
+  <label id="matchrow" style="margin-top:8px" hidden><input id="match" type="checkbox"> Compare at equal error: move the left picture to where its dB value is closest to the right one</label>
   <div class="row">
     <button id="play">Play</button>
     <button id="png">Save picture</button>
@@ -91,7 +97,7 @@ footer { margin-top:34px; border-top:1px solid var(--line); padding-top:16px; fo
   <div class="inspect">
     <section aria-labelledby="h-labels">
       <h2 id="h-labels">Labels</h2>
-      <p>A label is a name attached to some parts. Labeled parts are forgotten later, and the name stays when they are gone. The names were given by a person; AGVM does not recognize objects.</p>
+      <p>A label is a name attached to some parts. Labeled parts are forgotten later, and the name stays when they are gone. The names were given by hand; AGVM does not recognize objects.</p>
       <ul id="labels"></ul>
       <form id="nameform" class="row">
         <input id="name" type="text" maxlength="40" placeholder="Name the selected parts" aria-label="Name for the selected parts">
@@ -114,6 +120,15 @@ footer { margin-top:34px; border-top:1px solid var(--line); padding-top:16px; fo
   <footer><p>Importance here means how much of the picture a shape restores. It is not a model of human memory, and this is not image compression: a WebP file of the same size looks far better. Example photos: astronaut (NASA, public domain), cat and coffee (CC0), from the scikit-image collection.</p></footer>
 </main>
 <script>
+const WAYS = {
+  remove: ["Remove shapes", "Shapes disappear one after another, least important first. This is the standard way."],
+  soften: ["Soften, then remove", "Experiment: the edge of a shape blurs before the shape goes."],
+  fade: ["Fade, then remove", "Experiment: a shape becomes transparent before it goes."],
+  desaturate: ["Lose color, then remove", "Experiment: a shape turns gray before it goes."],
+  simplify: ["Simplify, then remove", "Experiment: corners round off and outlines dissolve before a shape goes."],
+  progressive: ["All four together", "Experiment: shapes soften, fade, lose color and simplify before they go."],
+  defocus: ["Lose focus", "Experiment: the same shapes stay as with removal, but all of them blur as detail is lost."],
+};
 const STEPS = 25, $ = id => document.getElementById(id);
 let config, worker, current, job = 0, timer, picked = [], working = false, pending = "";
 
@@ -138,30 +153,56 @@ function status(text, bad = false, value = null) {
   const s = $("status"); s.textContent = text; s.classList.toggle("bad", bad);
   if (value !== null) { const p = document.createElement("progress"); p.value = value; p.setAttribute("aria-label", "Progress"); s.append(" ", p); }
 }
-function show(data, keep = false) {     // info from states.py plus source, frames, memory, name, bytes
+// A "way" is one style of forgetting: its states (from states.py) and its frames.
+function addWay(data, info, frames) {
+  for (const s of info.states) s.alive = new Set(s.left);
+  data.ways[info.style] = { states: info.states, frames };
+}
+function show(data, keep = false) {     // info from states.py plus source, ways, memory, name, bytes
   current = data;
-  for (const s of data.states) s.alive = new Set(s.left);
   picked = keep ? picked.filter(id => data.parts.some(p => p.id === id)) : [];
-  paint("source", data.source, data.w, data.h);
   $("overlay").width = data.w; $("overlay").height = data.h;
-  $("srcinfo").textContent = `${data.w} × ${data.h}`;
-  const s = $("strip"), n = 12, H = 128, W = Math.round(H * 0.72);
+  if (!keep) $("slider").value = 0;
+  film(); step(); pick(picked);
+}
+function film() {
+  const data = current, way = data.ways[shown()], s = $("strip"), n = 12, H = 128, W = Math.round(H * 0.72);
   s.width = W * n; s.height = H;
   for (let i = 0; i < n; i++) {
-    const f = data.frames[data.states[Math.round(i * (STEPS - 1) / (n - 1))].frame];
+    const f = way.frames[way.states[Math.round(i * (STEPS - 1) / (n - 1))].frame];
     const k = Math.max(W / data.w, H / data.h), cw = W / k, ch = H / k;
     s.getContext("2d").drawImage(f, (data.w - cw) / 2, (data.h - ch) / 2, cw, ch, i * W, 0, W, H);
   }
-  if (!keep) $("slider").value = 0;
-  step(); pick(picked);
 }
-const state = () => current.states[+$("slider").value];
+// The chosen way, or while that is still loading the one that was shown before.
+const shown = () => current.ways[$("way").value] ? $("way").value : Object.keys(current.ways)[0];
+const state = () => current.ways[shown()].states[+$("slider").value];
+const facts = s => `${s.parts} part${s.parts === 1 ? "" : "s"} · ${s.psnr} dB`;
+function left() {
+  const name = $("left").value, way = name && current.ways[name];
+  $("matchrow").hidden = !name;
+  $("source").setAttribute("aria-label", name ? `The memory with: ${WAYS[name][0]}` : "Original picture");
+  if (!way) {
+    paint("source", current.source, current.w, current.h);
+    $("srcinfo").textContent = name ? "loading…" : `${current.w} × ${current.h}`;
+    return;
+  }
+  let s = way.states[+$("slider").value];
+  if ($("match").checked) {
+    const goal = state().psnr;
+    s = way.states.reduce((a, b) => Math.abs(b.psnr - goal) < Math.abs(a.psnr - goal) ? b : a);
+  }
+  paint("source", way.frames[s.frame], current.w, current.h);
+  $("srcinfo").textContent = ($("match").checked ? `${Math.round(s.strength * 100)}% · ` : "") + facts(s);
+}
 function step() {
   if (!current) return;
   const s = state(), pct = Math.round(s.strength * 100);
-  paint("memory", current.frames[s.frame], current.w, current.h);
-  $("label").textContent = pct ? `Memory, ${pct}% forgotten` : "Memory";
-  $("meminfo").textContent = `${s.parts} part${s.parts === 1 ? "" : "s"} · ${s.psnr} dB`;
+  paint("memory", current.ways[shown()].frames[s.frame], current.w, current.h);
+  $("label").textContent = `${pct}% forgotten`;
+  $("meminfo").textContent = facts(s);
+  $("wayinfo").textContent = WAYS[shown()][1];
+  left();
   $("slider").setAttribute("aria-valuetext", `${pct}% forgotten, ${s.parts} parts left`);
   $("labels").replaceChildren(...current.labels.map(l => {
     const li = document.createElement("li"), left = l.evidence.filter(e => s.alive.has(e)).length;
@@ -210,7 +251,7 @@ function controls() {
   const none = working || !picked.length;
   for (const id of ["addlabel", "remove"]) $(id).disabled = none;
   $("apply").disabled = none || $("node").readOnly;
-  for (const id of ["file", "detail"]) $(id).disabled = working;
+  for (const id of ["file", "detail", "way", "left"]) $(id).disabled = working;
 }
 function inPolygon(x, y, line) {
   let hit = false;
@@ -266,18 +307,43 @@ async function example(ex, button) {
   stop(); const id = ++job; working = false;
   for (const b of document.querySelectorAll("#examples button")) b.setAttribute("aria-pressed", b === button);
   try {
-    const [info, source, sheet, memory, bytes] = await Promise.all([get(ex.info).then(r => r.json()), loadImage(ex.source),
-      loadImage(ex.sheet), get(ex.memory).then(r => r.text()), get(ex.source).then(r => r.arrayBuffer())]);
+    const [way, source, memory, bytes] = await Promise.all([ready(ex, $("way").value), loadImage(ex.source),
+      get(ex.memory).then(r => r.text()), get(ex.source).then(r => r.arrayBuffer())]);
     if (id !== job) return;
-    const frames = Array.from({ length: info.frames }, (_, i) => {
-      const c = canvas(info.w, info.h); c.getContext("2d").drawImage(sheet, 0, -i * info.h); return c;
-    });
-    show({ ...info, source, frames, memory, bytes, name: ex.name });
-    status("Drag the strip to forget.");
+    const data = { ...way.info, ways: {}, source, memory, bytes, name: ex.name, ex };
+    addWay(data, way.info, way.frames); show(data);
+    status("Drag the strip to forget."); need();
   } catch (e) { status(e.message, true); }
 }
-function ask(request, bytes, name, keep, done) {
-  stop(); working = true; if (current) controls(); pending = { name, bytes, keep, done };
+async function ready(ex, style) {        // frames of an example that were drawn in advance
+  const [info, sheet] = await Promise.all([get(ex.ways[style].info).then(r => r.json()), loadImage(ex.ways[style].sheet)]);
+  return { info, frames: Array.from({ length: info.frames }, (_, i) => {
+    const c = canvas(info.w, info.h); c.getContext("2d").drawImage(sheet, 0, -i * info.h); return c;
+  }) };
+}
+async function need() {                  // get whichever chosen way is still missing, then redraw
+  const data = current, style = [$("way").value, $("left").value].find(s => s && !data.ways[s]);
+  if (!style) { film(); step(); if (picked.length) pick(picked); return; }
+  if (!data.ex) return ask({ memory: data.memory, style }, data.bytes, data.name, true, "Drag the strip to forget.", data);
+  try {
+    const way = await ready(data.ex, style);
+    if (current !== data) return;
+    addWay(data, way.info, way.frames); need();
+  } catch (e) { giveUp(); status(e.message, true); }
+}
+function giveUp() {                      // go back to choices that can be shown
+  if (!current) return;
+  $("way").value = shown();
+  if (!current.ways[$("left").value]) $("left").value = "";
+  step();
+}
+function choose() {
+  stop(); if (!current) return;
+  film(); step(); need();
+}
+function ask(request, bytes, name, keep, done, into) {
+  request.style = request.style || $("way").value;
+  stop(); working = true; if (current) controls(); pending = { name, bytes, keep, done, into };
   if (!worker) {
     worker = new Worker("worker.js", { type: "module" });
     worker.onerror = () => { working = false; worker = null; controls(); status("Could not start Python in this browser. The examples still work.", true); };
@@ -289,14 +355,30 @@ function ask(request, bytes, name, keep, done) {
         return status(data.stage === "shapes" ? "Placing shapes" : "Ranking and forgetting", false, data.done / data.total);
       }
       working = false;
-      if (data.type === "error") { controls(); return status(data.message, true); }
-      const { w, h } = data.info, p = pending;
-      show({ ...data.info, source: picture(data.source, w, h), frames: data.frames.map(f => picture(f, w, h)),
-             memory: data.memory, bytes: p.bytes, name: p.name }, p.keep);
-      status(p.done);
+      if (data.type === "error") { giveUp(); controls(); return status(data.message, true); }
+      const { w, h } = data.info, p = pending, frames = data.frames.map(f => picture(f, w, h));
+      const target = p.into || { ...data.info, ways: {}, source: picture(data.source, w, h), memory: data.memory, bytes: p.bytes, name: p.name };
+      addWay(target, data.info, frames);
+      if (!p.into) show(target, p.keep); else controls();
+      status(p.done); need();
     };
   }
   worker.postMessage({ id: ++job, wheel: config.wheel, bytes, request });
+}
+// Phone photos can be HEIC, which Python cannot read, or 48 megapixels, which is slow and fills memory.
+// The browser shrinks those first. It also applies their rotation.
+async function readable(file) {
+  const url = URL.createObjectURL(file);
+  try {
+    const i = await loadImage(url), side = Math.max(i.naturalWidth, i.naturalHeight), k = Math.min(1, 1600 / side);
+    if (side && (side > 2048 || !/^image\/(png|jpeg|webp)$/.test(file.type))) {
+      const c = canvas(Math.max(1, Math.round(i.naturalWidth * k)), Math.max(1, Math.round(i.naturalHeight * k))), g = c.getContext("2d");
+      g.imageSmoothingQuality = "high"; g.drawImage(i, 0, 0, c.width, c.height);
+      const blob = await new Promise(ok => c.toBlob(ok));
+      if (blob) return await blob.arrayBuffer();
+    }
+  } catch { /* Python may know the format, and says so if not */ } finally { URL.revokeObjectURL(url); }
+  return file.arrayBuffer();
 }
 let lastFile;
 async function encode(file) {
@@ -304,7 +386,10 @@ async function encode(file) {
   if (file.type && !file.type.startsWith("image/")) return status("That file is not a picture.", true);
   lastFile = file;
   for (const b of document.querySelectorAll("#examples button")) b.setAttribute("aria-pressed", false);
-  ask({ detail: $("detail").value }, await file.arrayBuffer(), file.name.replace(/\.\w+$/, ""), false, "Drag the strip to forget.");
+  const id = ++job; status("Reading the picture…");
+  const bytes = await readable(file);
+  if (id !== job) return;                  // something else was chosen in the meantime
+  ask({ detail: $("detail").value }, bytes, file.name.replace(/\.\w+$/, ""), false, "Drag the strip to forget.");
 }
 const change = (op, done) => ask({ memory: current.memory, op }, current.bytes, current.name, true, done);
 $("nameform").onsubmit = e => {
@@ -325,10 +410,12 @@ $("apply").onclick = () => {
 function stop() { clearInterval(timer); timer = null; $("play").textContent = "Play"; }
 function save(name, blob) {
   const a = Object.assign(document.createElement("a"), { href: URL.createObjectURL(blob), download: name });
-  a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+  a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 60000);   // iOS asks first
 }
 $("slider").oninput = () => { stop(); step(); if (picked.length) pick(picked); };
 $("file").onchange = e => { encode(e.target.files[0]); e.target.value = ""; };
+$("way").onchange = $("left").onchange = choose;
+$("match").onchange = () => current && step();
 $("detail").onchange = () => lastFile ? encode(lastFile) : status("Detail applies to the next picture you choose.");
 $("png").onclick = () => current && $("memory").toBlob(b => save(`${current.name}-memory.png`, b));
 $("json").onclick = () => current && save(`${current.name}.json`, new Blob([current.memory], { type: "application/json" }));
@@ -342,6 +429,7 @@ addEventListener("dragover", e => { e.preventDefault(); document.body.classList.
 addEventListener("dragleave", e => { if (!e.relatedTarget) document.body.classList.remove("drop"); });
 addEventListener("drop", e => { e.preventDefault(); document.body.classList.remove("drop"); encode(e.dataTransfer.files[0]); });
 
+for (const [id, [name]] of Object.entries(WAYS)) for (const s of ["way", "left"]) $(s).add(new Option(name, id));
 (async () => {
   config = await (await get("config.json")).json();
   config.examples.forEach((ex, i) => {

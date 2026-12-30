@@ -20,6 +20,14 @@ Checked in December 2026. This covers the closest neighbors we found; it is not 
 
 **Compact pictures.** [GaussianImage](https://arxiv.org/abs/2403.08551) targets compression and fast decoding with 2D Gaussians. [SQIP](https://github.com/axe312ger/sqip), [ThumbHash](https://github.com/evanw/thumbhash) and BlurHash make placeholders. AGVM does not compete with any of them on size.
 
+**Fading detail out instead of dropping it.** Common in graphics, so our gradual styles are not new.
+
+- [Stochastic simplification of aggregate detail](https://graphics.pixar.com/library/StochasticSimplification)† (2007) removes elements in random order, adjusts the ones that stay, and fades out those about to go.
+- For 3D Gaussian scenes, [CLoD-GS](https://arxiv.org/abs/2510.09997) lets the opacity of each splat fall with distance, [GoDe](https://arxiv.org/abs/2501.13558) orders splats by importance and blends opacity between levels, [LapisGS](https://arxiv.org/abs/2408.14823) adapts opacity across layers, and in [Matryoshka Gaussian Splatting](https://arxiv.org/abs/2603.19234) any prefix is a usable scene.
+- [bitrot-decay](https://pypi.org/project/bitrot-decay/)† lets image files decay, including their color, as an effect.
+
+**Blur helps recognition of coarse pictures.** The observation behind our `defocus` style is from 1973. [Harmon](https://www.mat.ucsb.edu/~g.legrady/academic/courses/26spr265/harmon.pdf) showed that portraits made of large blocks are easier to recognize when blurred, and explained it by the false detail that block edges add. Not all later work agrees: one study [restored recognition by *adding* noise](https://www.nature.com/articles/305226a0)†, and [another](https://link.springer.com/content/pdf/10.3758/BF03213273.pdf)† found no comparable gain. People also need little resolution: in [80 Million Tiny Images](https://people.csail.mit.edu/billf/publications/80_Million_Tiny.pdf), 32 × 32 color pixels were enough to name most scenes. Both fit our result that plain blur is hard to beat.
+
 **Forgetting as a subject.** [Echoes of the Prior](https://arxiv.org/abs/2606.12340) (2026) damages the weights of a 3D reconstruction network and lets viewers adjust the decay. Its authors call the link to the brain an artistic analogy, not a mechanism. The same holds for AGVM.
 
 **Controlling abstraction.** [CLIPasso](https://arxiv.org/abs/2202.05822) sets the abstraction of a sketch by its number of strokes and tested recognition with 121 people. We borrow from that design in our [evaluation plan](EVALUATION.md).
@@ -33,11 +41,15 @@ We did not find a tool that puts these together:
 3. **Remaining colors are solved again** at each cut to stand in for what was lost.
 4. **Names are part of the program.** A person can attach a name to parts. It delays their loss and stays when they are gone.
 
-Items 1 to 3 are modest engineering steps on known ideas. Item 4 is mainly a creative device. We present the combination as a tool to experiment with, not as a research result.
+5. **Defocus is written into the shapes.** The blur is computed from the size of each shape and the amount of detail lost, and stored in the same small file. We did not find this elsewhere, but the parts (soft edges, blur against false detail) are old.
+
+Items 1 to 3 and 5 are modest engineering steps on known ideas. Item 4 is mainly a creative device. We present the combination as a tool to experiment with, not as a research result.
 
 ## What we do not claim
 
 - That AGVM models human memory. "Memory" and "forgetting" are metaphors for a file and a pruning order.
 - Better shape fitting or compression than existing tools.
 - That importance here matches what people notice. No human study has been done, and our contrast, structure and saliency rankings did not beat plain pixel error.
-- That shapes keep meaning better than other kinds of simplification. In [our test](EVALUATION.md), blur did better.
+- That shapes keep meaning better than other kinds of simplification. In [both](EVALUATION.md) [tests](DEGRADATION.md), blur did better.
+- That gradual degradation is new, or that it helps. In our test it did not.
+- That `defocus` helps people. Only vision models have judged it.

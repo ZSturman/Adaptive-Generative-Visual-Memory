@@ -17,7 +17,7 @@ import tempfile
 from pathlib import Path
 
 import numpy as np
-from PIL import Image, ImageDraw
+from PIL import Image, ImageDraw, ImageFilter
 
 from agvm import decay_series, encode_image, render_memory
 from agvm.animation import forgetting_frames, save_animation
@@ -25,6 +25,7 @@ from agvm.cli import SAMPLES
 from agvm.cli import main as cli
 from agvm.fonts import load_font
 from agvm.shapefit import DETAIL_LEVELS
+from agvm.styles import STYLES
 
 ROOT = Path(__file__).resolve().parent.parent
 OUT = ROOT / "docs" / "images"
@@ -61,6 +62,22 @@ def sheet(rows, titles, path, height=170, quality=86):
     print(path.relative_to(ROOT), out.size, f"{path.stat().st_size // 1024} KB")
 
 
+def same_error(photo, memory, strength=0.4):
+    """Every style, and a plain blur, where its error is closest to hard removal at ``strength``."""
+    target = np.asarray(photo, dtype=float)
+
+    def error(p):
+        return np.mean((np.asarray(p, dtype=float) - target) ** 2)
+    goal = error(render_memory(decay_series(memory, [strength])[0], photo.size))
+    out = [photo]
+    for style in STYLES:
+        pics = [render_memory(m, photo.size)
+                for m in decay_series(memory, np.linspace(0, 1, 81), style=style)]
+        out.append(min(pics, key=lambda p: abs(error(p) - goal)))
+    blurred = [photo.filter(ImageFilter.GaussianBlur(float(r))) for r in np.geomspace(0.5, 80, 80)]
+    return out + [min(blurred, key=lambda p: abs(error(p) - goal))]
+
+
 def main() -> None:
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument("--baseline")
@@ -83,6 +100,9 @@ def main() -> None:
     sheet([[o] + [render_memory(encode_image(s, detail=d), z) for d in levels]
            for o, s, z in zip(originals, SOURCES, sizes)],
           ["original"] + [f"{d} ({DETAIL_LEVELS[d].shapes})" for d in levels], OUT / "detail.jpg", 180)
+
+    sheet([same_error(o, h) for o, h in zip(originals, high)],
+          ["original", *STYLES, "plain blur"], OUT / "styles.jpg", 130)
 
     models = ["error", "contrast", "structure", "saliency", "combined", "recency", "random"]
     sheet([[render_memory(decay_series(h, [0.6], importance=m)[0], z) for m in models]

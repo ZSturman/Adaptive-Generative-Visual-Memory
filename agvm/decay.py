@@ -37,11 +37,13 @@ import numpy as np
 
 from .frame import build_grid
 from .importance import ImportanceModel, working_grid
-from .memory import Memory, Node, new_id
+from .memory import Memory, Node
 from .primitives import BASE_COMPLEXITY
 from .render import _collect_3d_leaves, render_leaf_3d, render_node
 from .shapefit import solve_colors
 from .shapes import SHAPE_KINDS
+from .styles import (DEFAULT_SPREAD, DEFAULT_STYLE, ages, defocused, focus_loss, gray,
+                     parse_style, worn)
 
 
 MAX_LEVEL = 6
@@ -67,7 +69,7 @@ def _unshare(memory: Memory, root_id: str) -> int:
             if refs[cid] > 1:
                 refs[cid] -= 1
                 node = Node.from_dict(copy.deepcopy(node.to_dict()))
-                node.id = new_id()
+                node.id = memory.new_id()
                 memory.add(node)
                 refs.update(node.children)
                 refs[node.id] = 1
@@ -147,6 +149,7 @@ class _Forgetter:
         self.model = ImportanceModel(importance, self.ref.reshape(self.h, self.w, 3))
         self.bases = self._base_versions()
         self.path = self._rank()
+        self._arrival: Optional[np.ndarray] = None
 
     @staticmethod
     def _paint(base, W, C) -> np.ndarray:
@@ -339,7 +342,7 @@ class _Forgetter:
             record()
         if self.mem.nodes[self.base_id].type != "constant_color":
             mean = np.round(full.mean(axis=0), 4)
-            node = Node(id=new_id(), type="constant_color", params={"rgb": mean.tolist()},
+            node = Node(id=self.mem.new_id(), type="constant_color", params={"rgb": mean.tolist()},
                         complexity=BASE_COMPLEXITY["constant_color"])
             versions.append(_Base(node.id, {node.id: node.to_dict()},
                                   np.broadcast_to(mean, full.shape).astype(np.float32), 1))
@@ -416,21 +419,29 @@ class _Forgetter:
                     colors[ids] = new[1][:, None, :]
         return states
 
-    def _solve(self, version: int, ids: List[int]):
-        """Colors for the present layers that best imitate the full memory."""
+    def _solve(self, version: int, ids: List[int], W: Optional[np.ndarray] = None,
+               pinned: Optional[Dict[int, np.ndarray]] = None):
+        """Colors for the present layers that best imitate the full memory.
+
+        ``W`` replaces the layers' opacities and ``pinned`` fixes the colors
+        of some of them; both serve the experimental styles.
+        """
         base = self.bases[version]
         node = base.nodes[base.root_id]
         own = node["type"] == "constant_color"
         if not all(self.layers[i].uniform for i in ids) or not (ids or own):
             return None
-        W, cols = self.W[ids], [self.C[i][0] for i in ids]
+        W, pinned = self.W[ids] if W is None else W, pinned or {}
+        cols = [pinned.get(i, self.C[i][0]) for i in ids]
+        ridge = np.array([1e6 if i in pinned else 3e-3 for i in ids]) if pinned else 3e-3
         owner = [self.layers[i].leaf_id for i in ids]        # shared nodes share a color
         if own:
             W = np.concatenate([np.ones((1, W.shape[1]), np.float32), W])
             cols, owner = [base.rgb[0]] + cols, [base.root_id] + owner
+            ridge = np.append(3e-3, ridge) if pinned else ridge
         new = np.round(solve_colors(
             self.ref, np.zeros_like(self.ref) if own else base.rgb, W,
-            np.stack(cols).astype(np.float64), ridge=3e-3, groups=owner), 4).astype(np.float32)
+            np.stack(cols).astype(np.float64), ridge=ridge, groups=owner), 4).astype(np.float32)
         return (new[0], new[1:]) if own else (None, new)
 
     def complexity(self, state: Tuple[int, frozenset]) -> int:
@@ -449,9 +460,54 @@ class _Forgetter:
         return (self.bases[version].complexity + (BASE_COMPLEXITY["composition"] if present else 0)
                 + sum(self.mem.nodes[x].complexity for i in present for x in self.layers[i].reach))
 
-    def build(self, state: Tuple[int, frozenset], labels: List[Node]) -> Tuple[Memory, float]:
-        """Assemble a standalone memory for one state."""
+    def lingering(self, state: Tuple[int, frozenset], budget: float, spread: float) -> Dict[int, float]:
+        """Shapes that ``state`` has dropped but whose age is still below 1."""
+        if self._arrival is None:
+            self._arrival = np.full(len(self.layers), np.inf)
+            for st in reversed(self.path):
+                self._arrival[list(st[1])] = self.effort(st)
+        old = ages(self._arrival, budget, spread)
+        return {i: float(old[i]) for i, layer in enumerate(self.layers)
+                if i not in state[1] and old[i] < 1.0
+                and self.mem.nodes[layer.leaf_id].type in SHAPE_KINDS}
+
+    def _wear(self, out: Memory, version: int, ids: List[int], age: Dict[int, float], ops):
+        """Restyle the shapes of ``out``; returns all opacities and the colors of aged ones."""
+        young: Dict[str, float] = {}         # a shared node is as young as its youngest use
+        for i in ids:
+            leaf = self.layers[i].leaf_id
+            young[leaf] = min(young.get(leaf, 1.0), age.get(i, 0.0))
+        for leaf, a in young.items():
+            if a > 0.0:
+                node = out.nodes[leaf]
+                node.type, node.params, node.complexity = worn(node.type, node.params, a, ops)
+        blurred = set()
+        if "defocus" in ops:
+            sigma = focus_loss(len(ids), len(self.layers), self.w / self.h)
+            blurred = {leaf for leaf in young if out.nodes[leaf].type in SHAPE_KINDS}
+            for leaf in blurred:
+                node = out.nodes[leaf]
+                node.type, node.params, node.complexity = defocused(node.type, node.params, sigma)
+        W = self.W[ids].copy()
+        first = self._solve(version, ids)
+        pinned = {}
+        for k, i in enumerate(ids):
+            layer = self.layers[i]
+            a = young[layer.leaf_id]
+            if a > 0.0 or layer.leaf_id in blurred:
+                W[k] = render_node(out, layer.child_id, self.X, self.Y)[1].reshape(-1)
+            if a == 0.0:
+                continue
+            c = self.C[i][0] if first is None else first[1][k]
+            pinned[i] = np.round(gray(c, a if "desaturate" in ops else 0.0), 4)
+            out.nodes[layer.leaf_id].params["color"] = [float(v) for v in pinned[i]]
+        return W, pinned
+
+    def build(self, state: Tuple[int, frozenset], labels: List[Node],
+              age: Optional[Dict[int, float]] = None, ops=frozenset()) -> Tuple[Memory, float]:
+        """Assemble a standalone memory for one state, plus any lingering shapes."""
         version, present = state
+        present = present | frozenset(age or ())
         base, ids = self.bases[version], sorted(present)
         out = Memory(root_id=base.root_id, nodes={}, dims=self.mem.dims)
         for d in base.nodes.values():
@@ -460,8 +516,13 @@ class _Forgetter:
             for x in self.layers[i].reach:
                 if x not in out.nodes:
                     out.add(Node.from_dict(copy.deepcopy(self.mem.nodes[x].to_dict())))
-        rgb, C = base.rgb, self.C[ids]
-        solved = self._solve(version, ids)
+        rgb, C, W, pinned = base.rgb, self.C[ids], self.W[ids], None
+        if ops and ids:
+            W, pinned = self._wear(out, version, ids, age or {}, ops)
+            for k, i in enumerate(ids):
+                if i in pinned:
+                    C[k] = pinned[i]
+        solved = self._solve(version, ids, W, pinned)
         if solved is not None:
             if solved[0] is not None:
                 out.nodes[base.root_id].params["rgb"] = [round(float(v), 4) for v in solved[0]]
@@ -470,6 +531,7 @@ class _Forgetter:
                 out.nodes[self.layers[i].leaf_id].params["color"] = [round(float(v), 4) for v in c]
             C = np.repeat(solved[1][:, None, :], self.X.size, axis=1)
         if ids:
+            out._next = self.mem._next      # clear of every id in the source, labels included
             out.root_id = out.new_node(
                 "composition", children=[base.root_id] + [self.layers[i].child_id for i in ids],
                 interpretations=list(self.root_labels), complexity=BASE_COMPLEXITY["composition"]).id
@@ -477,12 +539,21 @@ class _Forgetter:
             if label.id not in out.nodes:
                 out.add(Node.from_dict(copy.deepcopy(label.to_dict())))
         _collect_garbage(out)
-        return out, float(((self._paint(rgb, self.W[ids], C) - self.ref) ** 2).mean())
+        return out, float(((self._paint(rgb, W, C) - self.ref) ** 2).mean())
 
 
 def decay_series(memory: Memory, strengths: Sequence[float], *,
-                 importance: str = DEFAULT_IMPORTANCE, seed: int = 0) -> List[Memory]:
-    """Return one decayed copy of ``memory`` per strength, in one pass."""
+                 importance: str = DEFAULT_IMPORTANCE, seed: int = 0,
+                 style: str = DEFAULT_STYLE, spread: float = DEFAULT_SPREAD) -> List[Memory]:
+    """Return one decayed copy of ``memory`` per strength, in one pass.
+
+    ``style`` and ``spread`` are experimental, see :mod:`agvm.styles`: instead
+    of vanishing, shapes wear out over a span of ``spread`` budgets. Such a
+    memory holds more shapes than one made with ``remove`` at the same strength.
+    """
+    ops = parse_style(style)
+    if not 0.0 < spread < float("inf"):
+        raise ValueError(f"spread must be a positive number, got {spread}")
     for s in strengths:
         if not 0.0 <= s <= 1.0:
             raise ValueError(f"strength must be between 0 and 1, got {s}")
@@ -496,22 +567,30 @@ def decay_series(memory: Memory, strengths: Sequence[float], *,
         budget = full * (1.0 - float(s)) ** 3 - 1e-9
         # The simplest state that still fills the budget; else leave it whole.
         state = next((st for st in states if f.effort(st) >= budget), None)
-        m, err = (_clone(memory), 0.0) if s == 0 or state is None else f.build(state, labels)
+        if s == 0 or state is None:
+            m, err = _clone(memory), 0.0
+        else:
+            late = f.lingering(state, budget, spread) if ops - {"defocus"} else None
+            m, err = f.build(state, labels, late, ops)
         before, after = memory.total_complexity(), m.total_complexity()
         m.metrics = {k: v for k, v in memory.metrics.items()
                      if k not in ("mse", "psnr", "share", "shared_nodes")}
         m.metrics.update({"complexity_total": after, "node_count": len(m.nodes),
                           "decay_strength": s, "decay_importance": importance,
                           "decay_mse": err})
+        extra = {"style": style, "spread": spread} if ops else {}
+        if ops:
+            m.metrics["decay_style"] = style
         m.log("decay", strength=s, importance=importance, before=before, after=after,
-              mse_from_memory=err)
+              mse_from_memory=err, **extra)
         out.append(m)
     return out
 
 
 def apply_decay(memory: Memory, level: Optional[int] = None, *,
                 strength: Optional[float] = None,
-                importance: str = DEFAULT_IMPORTANCE, seed: int = 0) -> Memory:
+                importance: str = DEFAULT_IMPORTANCE, seed: int = 0,
+                style: str = DEFAULT_STYLE, spread: float = DEFAULT_SPREAD) -> Memory:
     """Return a decayed copy of ``memory``.
 
     Give either ``strength`` in ``[0, 1]`` or an integer ``level`` from 1 to
@@ -523,4 +602,5 @@ def apply_decay(memory: Memory, level: Optional[int] = None, *,
         if not 1 <= int(level) <= MAX_LEVEL:  # type: ignore[arg-type]
             raise ValueError(f"decay level must be between 1 and {MAX_LEVEL}, got {level}")
         strength = int(level) / MAX_LEVEL      # type: ignore[arg-type]
-    return decay_series(memory, [strength], importance=importance, seed=seed)[0]
+    return decay_series(memory, [strength], importance=importance, seed=seed,
+                        style=style, spread=spread)[0]

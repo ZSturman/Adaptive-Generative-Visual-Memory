@@ -9,6 +9,9 @@ Geometry vectors (relative frame, see :mod:`agvm.frame`):
 * ``ellipse``, ``rectangle``, ``gaussian_blob``: ``(cx, cy, rx, ry, theta)``
 * ``triangle``: ``(x1, y1, x2, y2, x3, y3)``
 
+An optional ``soft`` in ``[0, 1]`` fades the edge over that share of the
+shape's radius (experimental; written only by the forgetting styles).
+
 Edges are anti-aliased over one output pixel. The pixel size is taken from
 the sampling grid, never stored, so memories stay resolution independent.
 """
@@ -116,6 +119,72 @@ def coverage(type_: str, geo: np.ndarray, X: np.ndarray, Y: np.ndarray,
         b = aa(np.abs(v) - 1.0, -s / ry, c / ry)
         return np.minimum(a, b)
     raise ValueError(f"not a shape type: {type_!r}")
+
+
+def soft_coverage(type_: str, geo: np.ndarray, soft: float, X: np.ndarray, Y: np.ndarray,
+                  steps: Tuple[float, float, float, float]) -> np.ndarray:
+    """Coverage of one shape whose edge fades over ``soft`` times its radius.
+
+    The fade is centered on the hard edge, so size and total ink stay about
+    the same. It is defined relative to the shape, never in pixels. Where the
+    fade is narrower than a pixel this approaches :func:`coverage`.
+    """
+    if type_ == "gaussian_blob":
+        grow = 1.0 + 0.5 * soft * soft
+        wide = geo * np.array([1, 1, np.sqrt(grow), np.sqrt(grow), 1])
+        return coverage(type_, wide, X, Y, steps) / grow
+    pixel = np.sqrt(abs(steps[0] * steps[3] - steps[1] * steps[2]))
+
+    def edge(inside, radius):       # inside: 1 at the center, 0 on the edge, then negative
+        q = max(soft, 0.5 * pixel / max(radius, 1e-9))
+        t = np.clip(0.5 + inside / (2.0 * q), 0.0, 1.0)
+        return t * t * (3.0 - 2.0 * t)
+
+    if type_ == "triangle":
+        p = geo.reshape(3, 2)
+        e = np.roll(p, -1, axis=0) - p
+        length = np.hypot(e[:, 0], e[:, 1])
+        area = e[0, 0] * -e[2, 1] + e[2, 0] * e[0, 1]
+        if abs(area) < 1e-9:
+            return np.zeros(np.shape(X))
+        inradius = abs(area) / length.sum()
+        out = 1.0
+        for (ax, ay), (ex, ey), n in zip(p, e, length):
+            d = np.sign(area) * (ex * (Y - ay) - ey * (X - ax)) / n
+            out = out * edge(d / inradius, inradius)
+        return out
+    cx, cy, rx, ry, th = geo
+    c, s = np.cos(th), np.sin(th)
+    dx, dy = X - cx, Y - cy
+    u, v = (c * dx + s * dy) / rx, (-s * dx + c * dy) / ry
+    if type_ == "ellipse":
+        return edge(1.0 - np.sqrt(u * u + v * v), min(rx, ry))
+    if type_ == "rectangle":
+        return edge(1.0 - np.abs(u), rx) * edge(1.0 - np.abs(v), ry)
+    raise ValueError(f"not a shape type: {type_!r}")
+
+
+def opacity(type_: str, params: Dict[str, Any], X: np.ndarray, Y: np.ndarray,
+            steps: Tuple[float, float, float, float]) -> np.ndarray:
+    """What a shape node hides at each point: coverage, softness and alpha together."""
+    geo, soft = geometry(type_, params), float(params.get("soft", 0.0))
+    if soft > 0.0:
+        cov = soft_coverage(type_, geo, min(soft, 1.0), X, Y, steps)
+    else:
+        cov = coverage(type_, geo, X, Y, steps)
+    return np.clip(cov * float(params.get("alpha", 1.0)), 0.0, 1.0)
+
+
+def softened(type_: str, geo: np.ndarray, soft: float) -> np.ndarray:
+    """Geometry grown to contain the faded edge, for cropping."""
+    if soft <= 0.0:
+        return geo
+    if type_ == "triangle":         # moving every edge outward scales about the incenter
+        p = geo.reshape(3, 2)
+        side = np.hypot(*(np.roll(p, -1, axis=0) - np.roll(p, -2, axis=0)).T)
+        mid = (side[:, None] * p).sum(0) / max(side.sum(), 1e-12)
+        return (mid + (p - mid) * (1.0 + soft)).reshape(6)
+    return geo * np.array([1, 1, 1.0 + soft, 1.0 + soft, 1])
 
 
 def bounds(type_: str, geo: np.ndarray) -> Tuple[float, float, float, float]:

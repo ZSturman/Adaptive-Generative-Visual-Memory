@@ -20,10 +20,12 @@ def run(request, data, progress):
     im.thumbnail((640, 640), Image.LANCZOS)
     rgb = np.asarray(im)
     if "memory" in request:
-        memory = states.edit(Memory.from_dict(json.loads(request["memory"])), request["op"])
+        memory = Memory.from_dict(json.loads(request["memory"]))
+        if "op" in request:
+            memory = states.edit(memory, request["op"])
     else:
         memory = encode_image(rgb, detail=request["detail"], progress=lambda a, b: progress("shapes", a, b))
-    info, frames = states.describe(memory, rgb, lambda a, b: progress("forgetting", a, b))
+    info, frames = states.describe(memory, rgb, lambda a, b: progress("forgetting", a, b), request["style"])
     return json.dumps(info), rgba(rgb), [rgba(f) for f in frames], dumps(memory)
 `;
 

@@ -15,7 +15,7 @@ the one popularised by Michael Fogleman's *primitive*; see
 from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import Callable, Dict, List, Optional, Sequence, Tuple
+from typing import Callable, Dict, List, Optional, Sequence, Tuple, Union
 
 import numpy as np
 
@@ -142,12 +142,14 @@ class Canvas:
 
 def solve_colors(target: np.ndarray, base: np.ndarray, weights: np.ndarray,
                  colors: np.ndarray, pixel_weight: Optional[np.ndarray] = None,
-                 ridge: float = 1e-3, groups: Optional[Sequence] = None) -> np.ndarray:
+                 ridge: Union[float, np.ndarray] = 1e-3,
+                 groups: Optional[Sequence] = None) -> np.ndarray:
     """Jointly re-solve layer colors for fixed layer opacities.
 
     ``weights`` is ``(n, P)`` with each layer's own alpha, bottom to top.
     Solves a ridge-regularised least-squares problem around ``colors``.
     Layers with the same ``groups`` label are constrained to one color.
+    ``ridge`` may be given per layer; a very large value pins that color.
     """
     n, P = weights.shape
     vis = np.empty_like(weights)
@@ -163,6 +165,8 @@ def solve_colors(target: np.ndarray, base: np.ndarray, weights: np.ndarray,
         merged = np.zeros((len(labels), P), dtype=vis.dtype)
         np.add.at(merged, member, vis)
         vis, n = merged, len(labels)
+        if np.ndim(ridge):
+            ridge = np.array([np.max(np.asarray(ridge)[member == i]) for i in range(n)])
     Vw = vis if pixel_weight is None else vis * pixel_weight
     G = (Vw @ vis.T).astype(np.float64)
     rhs = (Vw @ resid).astype(np.float64)

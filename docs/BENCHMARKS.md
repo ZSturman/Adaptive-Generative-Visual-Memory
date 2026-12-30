@@ -70,6 +70,8 @@ The curve for `medium` memories, scored against the original photo.
 
 Quality falls steadily, by about 0.5 to 0.7 dB per step up to 60%, with no cliff. Recognition falls much faster: from 75% to 32% at one third strength. [The evaluation](EVALUATION.md) looks at this in more detail, including `high` memories, which last longer.
 
+Experimental styles that wear shapes down are compared in [DEGRADATION.md](DEGRADATION.md).
+
 ## What counts as important?
 
 Each ranking forgets the same `medium` memories on the same complexity budgets. Scores are averaged over the 11 strengths between 0 and 1.

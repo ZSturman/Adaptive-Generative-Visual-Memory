@@ -5,9 +5,40 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Added
+
+- **Experimental styles of forgetting**: `soften`, `fade`, `desaturate`,
+  `simplify`, `progressive` and `defocus`, with `--style` and `--spread` for
+  `decay` and `forget`, and `style=` in `decay_series()`.
+- `agvm styles`: every style at several strengths on one sheet.
+- Demo: choose a style, and compare two side by side at equal strength or
+  equal error.
+- A test of these styles on 84 new CC0 photos, judged by two vision models.
+  Gradual styles did not beat removal, `defocus` did, and plain blur beat both
+  (`docs/DEGRADATION.md`).
+- A study with people, ready to run (`study/`).
+
+### Changed
+
+- Memories with softened edges are written as schema 4, which 0.2 cannot
+  read. All others are still written as schema 3.
+- Node ids are counted instead of random. The same picture and settings now
+  give the same file on the same machine, apart from time stamps.
+
+### Fixed
+
+- The command line no longer shows false "divide by zero" and "overflow"
+  warnings from some NumPy versions on newer Macs.
+
+Default results are the same as in 0.2.0a1. A test compares them with stored
+output of that version.
+
 ## [0.2.0a1] - 2026-12-28
 
-Memories of photographs are now recognizable, and forgetting is gradual.
+Memories of photographs can now be recognized by a vision model, and
+forgetting is gradual.
 
 ### Added
 
@@ -84,5 +115,6 @@ Initial public release.
   memory schema v2, primitives table, CLI reference, and per-phase
   changelogs.
 
-[0.2.0a1]: https://github.com/ZSturman/Adaptive-Generative-Visual-Memory/compare/v0.1.0...HEAD
+[Unreleased]: https://github.com/ZSturman/Adaptive-Generative-Visual-Memory/compare/620e872...HEAD
+[0.2.0a1]: https://github.com/ZSturman/Adaptive-Generative-Visual-Memory/compare/v0.1.0...620e872
 [0.1.0]: https://github.com/ZSturman/Adaptive-Generative-Visual-Memory/releases/tag/v0.1.0

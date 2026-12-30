@@ -9,13 +9,13 @@ nodes without duplicating them.
 from __future__ import annotations
 
 import time
-import uuid
 from dataclasses import dataclass, field
 from typing import Any, Dict, List, Optional
 
 
 SCHEMA_VERSION = 3
-SUPPORTED_VERSIONS = (1, 2, 3)
+SOFT_SCHEMA_VERSION = 4     # written only when a shape uses ``soft``, which v3 readers would ignore
+SUPPORTED_VERSIONS = (1, 2, 3, 4)
 # v1: 2D only. v2: optional ``dims`` (2 or 3) with a unit-cube frame for 3D.
 # v3: ellipse / triangle / rectangle nodes, optional ``rotate`` and ``alpha``
 # on shapes, and default-valued node fields may be omitted. Older files load
@@ -26,8 +26,10 @@ class MemoryFormatError(ValueError):
     """The data is not a usable memory."""
 
 
-def new_id(prefix: str = "n") -> str:
-    return f"{prefix}{uuid.uuid4().hex[:8]}"
+def _number(node_id: str) -> int:
+    """The k of an id ``n<k>``, or -1."""
+    digits = node_id[1:19]              # nothing longer is ours, and Python refuses to read huge numbers
+    return int(digits) if node_id == f"n{digits}" and digits.isascii() and digits.isdigit() else -1
 
 
 @dataclass
@@ -95,16 +97,26 @@ class Memory:
     # Phase 4: 2 (centered unit square, y-down) or 3 (centered unit
     # cube, z forward / toward viewer). Defaults to 2 for back-compat.
     dims: int = 2
+    _next: int = field(default=0, init=False, repr=False, compare=False)
+
+    def __post_init__(self) -> None:
+        self._next = 1 + max(map(_number, self.nodes), default=-1)
 
     # ---- node operations -------------------------------------------------
+    def new_id(self) -> str:
+        """An id that this memory has never used. Counting, not random, so results repeat exactly."""
+        self._next += 1
+        return f"n{self._next - 1}"
+
     def add(self, node: Node) -> str:
         if node.id in self.nodes:
             raise ValueError(f"duplicate node id: {node.id}")
         self.nodes[node.id] = node
+        self._next = max(self._next, 1 + _number(node.id))
         return node.id
 
     def new_node(self, type_: str, **kwargs: Any) -> Node:
-        node = Node(id=new_id(), type=type_, **kwargs)
+        node = Node(id=self.new_id(), type=type_, **kwargs)
         self.add(node)
         return node
 
@@ -162,7 +174,8 @@ class Memory:
                 "extent": [[-1.0, 1.0], [-1.0, 1.0]],
             }
         return {
-            "schema_version": self.schema_version,
+            "schema_version": SOFT_SCHEMA_VERSION if any(
+                "soft" in n.params for n in self.nodes.values()) else self.schema_version,
             "dims": self.dims,
             "frame": frame,
             "root_id": self.root_id,

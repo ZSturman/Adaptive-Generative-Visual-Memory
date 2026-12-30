@@ -164,9 +164,7 @@ def render_dot_grid(node, memory, X, Y, _render):
 
 
 def _shape_alpha(node, X, Y) -> Alpha:
-    geo = shapes.geometry(node.type, node.params)
-    cov = shapes.coverage(node.type, geo, X, Y, shapes.pixel_steps(X, Y))
-    return np.clip(cov * float(node.params.get("alpha", 1.0)), 0.0, 1.0)
+    return shapes.opacity(node.type, node.params, X, Y, shapes.pixel_steps(X, Y))
 
 
 def render_shape(node, memory, X, Y, _render):
@@ -249,16 +247,16 @@ def render_composition(node, memory, X, Y, _render):
         window = None
         if child is not None and child.type in shapes.SHAPE_KINDS and not child.frame_transform:
             # Only touch the pixels a shape can reach.
-            window = shapes.crop(child.type, shapes.geometry(child.type, child.params), X, Y)
+            geo = shapes.softened(child.type, shapes.geometry(child.type, child.params),
+                                  float(child.params.get("soft", 0.0)))
+            window = shapes.crop(child.type, geo, X, Y)
         if window is None:
             rgb, a = alpha_over((rgb, a), _render(child_id, X, Y))
             continue
         Xw = X[window]
         if Xw.size == 0:
             continue
-        geo = shapes.geometry(child.type, child.params)
-        ca = shapes.coverage(child.type, geo, Xw, Y[window], shapes.pixel_steps(X, Y))
-        ca = np.clip(ca * float(child.params.get("alpha", 1.0)), 0.0, 1.0)
+        ca = shapes.opacity(child.type, child.params, Xw, Y[window], shapes.pixel_steps(X, Y))
         rgb[window], a[window] = alpha_over(
             (rgb[window], a[window]), (_full_rgb(child.params["color"], Xw), ca))
     return rgb, a

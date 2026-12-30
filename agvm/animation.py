@@ -11,15 +11,18 @@ from PIL import Image
 from .decay import DEFAULT_IMPORTANCE, decay_series
 from .memory import Memory
 from .render import render_memory
+from .styles import DEFAULT_SPREAD, DEFAULT_STYLE, STYLES
 
 
 def forgetting_frames(memory: Memory, frames: int = 24, size: Optional[Tuple[int, int]] = None,
-                      importance: str = DEFAULT_IMPORTANCE) -> List[np.ndarray]:
+                      importance: str = DEFAULT_IMPORTANCE, style: str = DEFAULT_STYLE,
+                      spread: float = DEFAULT_SPREAD) -> List[np.ndarray]:
     """Render ``frames`` pictures from strength 0 to 1 (inclusive)."""
     if frames < 2:
         raise ValueError("frames must be >= 2")
     size = size or fitted_size(memory, 480)
-    series = decay_series(memory, np.linspace(0, 1, frames).tolist(), importance=importance)
+    series = decay_series(memory, np.linspace(0, 1, frames).tolist(), importance=importance,
+                          style=style, spread=spread)
     out: List[np.ndarray] = []
     last = None
     for m in series:
@@ -28,6 +31,29 @@ def forgetting_frames(memory: Memory, frames: int = 24, size: Optional[Tuple[int
         out.append(out[-1] if key == last else render_memory(m, size))
         last = key
     return out
+
+
+def style_sheet(memory: Memory, strengths: Sequence[float] = (0, 0.2, 0.35, 0.5, 0.65, 0.8),
+                styles: Sequence[str] = STYLES, size: Optional[Tuple[int, int]] = None,
+                importance: str = DEFAULT_IMPORTANCE, spread: float = DEFAULT_SPREAD) -> np.ndarray:
+    """One row per style, one column per strength, with headings."""
+    from PIL import ImageDraw
+
+    from .fonts import load_font
+    w, h = size or fitted_size(memory, 220)
+    left, top, gap = 104, 24, 4
+    sheet = Image.new("RGB", (left + len(strengths) * (w + gap), top + len(styles) * (h + gap)), "white")
+    draw, font = ImageDraw.Draw(sheet), load_font(14)
+    for i, s in enumerate(strengths):
+        draw.text((left + i * (w + gap), 3), f"{s:.0%} forgotten" if w >= 90 else f"{s:.0%}",
+                  fill=(30, 30, 30), font=font)
+    for j, style in enumerate(styles):
+        y = top + j * (h + gap)
+        draw.text((4, y + h // 2 - 8), style.replace("+", "+\n"), fill=(30, 30, 30), font=font)
+        series = decay_series(memory, strengths, importance=importance, style=style, spread=spread)
+        for i, m in enumerate(series):
+            sheet.paste(Image.fromarray(render_memory(m, (w, h))), (left + i * (w + gap), y))
+    return np.asarray(sheet)
 
 
 def fitted_size(memory: Memory, long_side: int) -> Tuple[int, int]:
