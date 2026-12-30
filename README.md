@@ -18,11 +18,11 @@ Python 3.10 or newer. The only dependencies are NumPy and Pillow.
 
 ```bash
 python -m venv .venv && source .venv/bin/activate
-pip install --pre agvm      # --pre because 0.2.0 is an alpha
+pip install agvm            # 0.2.0a1, an alpha
 agvm validate               # encodes the 12 bundled samples and prints a report
 ```
 
-If PyPI does not have it yet, install from GitHub instead:
+For the development version, install from GitHub instead:
 
 ```bash
 pip install git+https://github.com/ZSturman/Adaptive-Generative-Visual-Memory

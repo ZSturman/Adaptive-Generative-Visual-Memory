@@ -35,7 +35,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 Default results are the same as in 0.2.0a1. A test compares them with stored
 output of that version.
 
-## [0.2.0a1] - 2026-12-28
+## [0.2.0a1] - 2026-12-30
 
 Memories of photographs can now be recognized by a vision model, and
 forgetting is gradual.
@@ -115,6 +115,6 @@ Initial public release.
   memory schema v2, primitives table, CLI reference, and per-phase
   changelogs.
 
-[Unreleased]: https://github.com/ZSturman/Adaptive-Generative-Visual-Memory/compare/620e872...HEAD
-[0.2.0a1]: https://github.com/ZSturman/Adaptive-Generative-Visual-Memory/compare/v0.1.0...620e872
+[Unreleased]: https://github.com/ZSturman/Adaptive-Generative-Visual-Memory/compare/v0.2.0a1...HEAD
+[0.2.0a1]: https://github.com/ZSturman/Adaptive-Generative-Visual-Memory/compare/v0.1.0...v0.2.0a1
 [0.1.0]: https://github.com/ZSturman/Adaptive-Generative-Visual-Memory/releases/tag/v0.1.0

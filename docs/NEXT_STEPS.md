@@ -1,48 +1,26 @@
 # Next steps
 
-## Releasing 0.2.0a1 (needs the maintainer's PyPI account)
+## How releases work
 
-The release is commit `620e872879bb27c70ae5ddbffbe5f0add8d719ea`. `main` may move on to 0.3 before it is published, so **always name the commit, not `main`**.
+0.2.0a1 has been [on PyPI](https://pypi.org/project/agvm/) since 30 December 2026, built from commit `620e872879bb27c70ae5ddbffbe5f0add8d719ea` (tag `v0.2.0a1`).
 
-**1. Tell PyPI to trust this repository.** *Not working yet.* A pending publisher was reported as added on 29 December 2026, but PyPI answered `invalid-publisher` to all three upload attempts that day: no publisher matches the values below. TestPyPI is not set up. Sign in at <https://pypi.org/manage/account/publishing/>, go to *Add a new pending publisher*, choose *GitHub*, and enter exactly:
+Pushing a version tag runs the tests, builds, and publishes with [trusted publishing](https://docs.pypi.org/trusted-publishers/), so there is no token to keep. PyPI trusts this repository, the workflow `publish-pypi.yml` and the environment `pypi`. All three must match exactly: the first uploads were refused with `invalid-publisher` because the environment had been saved as `pipit`. If only the upload fails, repeat it with `gh run rerun RUN --failed`. Do not move the tag. A version number can never be used twice on PyPI.
 
-| Field | Value |
-|---|---|
-| PyPI Project Name | `agvm` |
-| Owner | `ZSturman` |
-| Repository name | `Adaptive-Generative-Visual-Memory` |
-| Workflow name | `publish-pypi.yml` |
-| Environment name | `pypi` |
-
-For a rehearsal, do the same at <https://test.pypi.org/manage/account/publishing/> (a separate account) with environment `testpypi`. No token or secret is needed, and the GitHub environments exist. A pending publisher does not reserve the name, so do not wait long between steps 1 and 3.
-
-**2. Rehearse (optional).**
-
-```bash
-gh workflow run publish-pypi.yml -f ref=620e872879bb27c70ae5ddbffbe5f0add8d719ea -f index=testpypi
-```
-
-**3. Release.** The tag `v0.2.0a1` is pushed and points to the release commit. Its tests and build passed, and only the upload failed, so nothing is on PyPI. Do not move the tag. Once step 1 is right, repeat the upload:
-
-```bash
-gh run rerun 52650941592 --failed
-```
-
-**4. Check.** In a new virtual environment: `pip install --pre agvm==0.2.0a1 && agvm validate`
+TestPyPI is not set up. A rehearsal there would need a publisher at <https://test.pypi.org/manage/account/publishing/> with environment `testpypi`.
 
 ## The 0.2.0a1 baseline
 
 `tests/test_baseline.py` compares the default behavior with stored output of 0.2.0a1. To run that version itself:
 
 ```bash
-pip install git+https://github.com/ZSturman/Adaptive-Generative-Visual-Memory@620e872
+pip install agvm==0.2.0a1
 ```
 
 ## Before releasing 0.3.0
 
 Needed:
 
-- [ ] 0.2.0a1 is on PyPI and installs, so that 0.3.0 is an update and not a first attempt.
+- [x] 0.2.0a1 is on PyPI and installs, so that 0.3.0 is an update and not a first attempt.
 - [ ] CI is green on `main`, including the oldest supported versions.
 - [ ] The required steps of the [phone checklist](../demo/DEVICE_CHECKLIST.md) pass on one iPhone and one Android phone.
 - [ ] Default results still match the 0.2.0a1 baseline (`tests/test_baseline.py`).
@@ -52,7 +30,7 @@ On the day, in one commit:
 
 - [ ] `__version__ = "0.3.0"` in `agvm/__init__.py`
 - [ ] `CHANGELOG.md`: *Unreleased* becomes *0.3.0* with the date, and the links at the end follow
-- [ ] `README.md`: drop "These are in the development version, so install from GitHub to try them", and `--pre` in the install command
+- [ ] `README.md`: drop "These are in the development version, so install from GitHub to try them", and "0.2.0a1, an alpha" next to the install command
 - [ ] Merge, wait for CI, then tag that commit `v0.3.0`. The tag publishes
 
 **The study is not needed** for a release that keeps `remove` as the default. It is needed for any claim about people, and for changing the default.
