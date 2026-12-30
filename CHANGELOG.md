@@ -15,17 +15,22 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `agvm styles`: every style at several strengths on one sheet.
 - Demo: choose a style, and compare two side by side at equal strength or
   equal error.
-- A test of these styles on 84 new CC0 photos. Gradual styles did not beat
-  removal, `defocus` did, and plain blur beat both (`docs/DEGRADATION.md`).
+- A test of these styles on 84 new CC0 photos, judged by two vision models.
+  Gradual styles did not beat removal, `defocus` did, and plain blur beat both
+  (`docs/DEGRADATION.md`).
 - A study with people, ready to run (`study/`).
 
 ### Changed
 
 - Memories with softened edges are written as schema 4, which 0.2 cannot
   read. All others are still written as schema 3.
-
 - Node ids are counted instead of random. The same picture and settings now
   give the same file on the same machine, apart from time stamps.
+
+### Fixed
+
+- The command line no longer shows false "divide by zero" and "overflow"
+  warnings from some NumPy versions on newer Macs.
 
 Default results are the same as in 0.2.0a1. A test compares them with stored
 output of that version.

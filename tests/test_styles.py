@@ -156,6 +156,7 @@ def test_everything_is_gone_at_full_strength_even_with_a_huge_spread(busy):
     assert shapes(decay_series(busy, [1.0], style="fade", spread=1e15)[0]) == set()
 
 
+@pytest.mark.filterwarnings("ignore:.* encountered in matmul")     # false on some Macs, see cli.py
 @pytest.mark.filterwarnings("error")
 @pytest.mark.parametrize("style", STYLES)
 def test_degenerate_shapes_do_no_harm(style):

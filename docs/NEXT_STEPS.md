@@ -69,7 +69,7 @@ On the day, in one commit:
 
 ## Known open points
 
-- NumPy 2.2.6, the newest for Python 3.10, prints false "divide by zero" and "overflow" warnings on some Macs, even for harmless products. Results are the same as with current NumPy. Python 3.11 or newer with NumPy 2.3 or newer avoids them.
+- NumPy 2.0 to 2.3.0 gives false "divide by zero" and "overflow" warnings on newer Macs (measured on an M5 Pro), even for a product of ones. Results are the same. The command line hides them; Python code that uses `agvm` still sees them. Python 3.10 cannot avoid them, because 2.2.6 is its newest NumPy. We do not restrict versions for this.
 - Importance models are nearly tied on average ([benchmarks](BENCHMARKS.md)).
 - Color + depth encoding is a prototype and has only been tested on synthetic scenes.
 

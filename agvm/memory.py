@@ -28,8 +28,8 @@ class MemoryFormatError(ValueError):
 
 def _number(node_id: str) -> int:
     """The k of an id ``n<k>``, or -1."""
-    digits = node_id[1:]
-    return int(digits) if node_id[:1] == "n" and digits.isascii() and digits.isdigit() else -1
+    digits = node_id[1:19]              # nothing longer is ours, and Python refuses to read huge numbers
+    return int(digits) if node_id == f"n{digits}" and digits.isascii() and digits.isdigit() else -1
 
 
 @dataclass

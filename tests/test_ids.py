@@ -57,3 +57,10 @@ def test_ids_are_never_reused_and_old_random_ids_still_work():
     m = Memory.from_dict(copy.deepcopy(old))
     assert m.new_node("composition").id == "n12345679"
     assert set(old["nodes"]) < set(m.nodes)
+
+
+def test_a_huge_number_as_id_is_harmless():
+    name = "n" + "9" * 5000
+    m = Memory.from_dict({"root_id": name, "nodes": {name: {"type": "constant_color",
+                                                            "params": {"rgb": [0, 0, 0]}}}})
+    assert m.new_node("composition").id == "n0"

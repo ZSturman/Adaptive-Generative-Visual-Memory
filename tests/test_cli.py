@@ -5,6 +5,7 @@ import os
 import subprocess
 import sys
 
+import pytest
 
 REPO = os.path.abspath(os.path.join(os.path.dirname(__file__), os.pardir))
 
@@ -121,3 +122,26 @@ def test_cli_recall_with_concepts(tmp_path):
     listing = json.loads(r.stdout)
     assert len(listing) == 1
     assert listing[0]["concepts"] == ["tree_like"]
+
+
+@pytest.mark.parametrize("false_alarm", [True, False])
+def test_only_false_matmul_warnings_are_hidden(monkeypatch, false_alarm):
+    import warnings
+
+    from agvm import cli
+
+    class Fake:
+        def __matmul__(self, other):
+            if false_alarm:
+                warnings.warn("overflow encountered in matmul", RuntimeWarning)
+
+    with warnings.catch_warnings(record=True) as seen:
+        warnings.simplefilter("always")
+        with monkeypatch.context() as m:
+            m.setattr(cli.np, "ones", lambda *a: Fake())
+            cli._quiet_false_warnings()
+        for text, module in (("overflow encountered in matmul", "agvm.shapefit"),
+                             ("overflow encountered in matmul", "elsewhere"),
+                             ("overflow encountered in exp", "agvm.shapefit")):
+            warnings.warn_explicit(text, RuntimeWarning, "x.py", 1, module)
+    assert len(seen) == (2 if false_alarm else 3)

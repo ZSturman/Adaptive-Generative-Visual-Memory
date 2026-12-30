@@ -6,6 +6,7 @@ import argparse
 import json
 import os
 import sys
+import warnings
 from pathlib import Path
 from typing import List, Optional, Tuple
 
@@ -440,8 +441,23 @@ def build_parser() -> argparse.ArgumentParser:
     return p
 
 
+def _quiet_false_warnings() -> None:
+    """Hide warnings that NumPy raises for flawless matrix products on some Macs.
+
+    NumPy 2.0 to 2.3.0 with Apple's Accelerate library reports division by zero
+    and overflow even for a product of ones. Only where that happens are such
+    messages about AGVM's own products hidden, and only on the command line.
+    """
+    with warnings.catch_warnings(record=True) as seen:
+        warnings.simplefilter("always")
+        np.ones((300, 300)) @ np.ones((300, 4))
+    if seen:
+        warnings.filterwarnings("ignore", ".* encountered in matmul", RuntimeWarning, r"agvm\.")
+
+
 def main(argv: Optional[List[str]] = None) -> int:
     args = build_parser().parse_args(argv)
+    _quiet_false_warnings()
     try:
         return args.func(args)
     except KeyError as exc:
