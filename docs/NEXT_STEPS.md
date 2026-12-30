@@ -4,7 +4,7 @@
 
 The release is commit `620e872879bb27c70ae5ddbffbe5f0add8d719ea`. `main` may move on to 0.3 before it is published, so **always name the commit, not `main`**.
 
-**1. Tell PyPI to trust this repository.** *Done for PyPI on 29 December 2026, according to the maintainer. TestPyPI is not set up.* For the record: sign in at <https://pypi.org/manage/account/publishing/>, go to *Add a new pending publisher*, choose *GitHub*, and enter exactly:
+**1. Tell PyPI to trust this repository.** *Not working yet.* A pending publisher was reported as added on 29 December 2026, but PyPI answered `invalid-publisher` to all three upload attempts that day: no publisher matches the values below. TestPyPI is not set up. Sign in at <https://pypi.org/manage/account/publishing/>, go to *Add a new pending publisher*, choose *GitHub*, and enter exactly:
 
 | Field | Value |
 |---|---|
@@ -22,11 +22,10 @@ For a rehearsal, do the same at <https://test.pypi.org/manage/account/publishing
 gh workflow run publish-pypi.yml -f ref=620e872879bb27c70ae5ddbffbe5f0add8d719ea -f index=testpypi
 ```
 
-**3. Release.** Pushing the tag runs the tests, builds, and publishes. A version number can never be used twice on PyPI.
+**3. Release.** The tag `v0.2.0a1` is pushed and points to the release commit. Its tests and build passed, and only the upload failed, so nothing is on PyPI. Do not move the tag. Once step 1 is right, repeat the upload:
 
 ```bash
-git tag v0.2.0a1 620e872879bb27c70ae5ddbffbe5f0add8d719ea
-git push origin v0.2.0a1
+gh run rerun 52650941592 --failed
 ```
 
 **4. Check.** In a new virtual environment: `pip install --pre agvm==0.2.0a1 && agvm validate`
