@@ -4,7 +4,7 @@
 
 ## Open the demo on the phone
 
-**The new version, before it is merged.** With phone and computer on the same private Wi-Fi:
+**A later version, before it is merged.** With phone and computer on the same private Wi-Fi:
 
 ```bash
 python demo/build.py
@@ -15,7 +15,7 @@ On the phone open `http://ADDRESS:8000`. On a Mac, `ipconfig getifaddr en0` prin
 
 **On an iPhone, do steps 8 to 11 on the published version instead.** Over plain `http://` on a local network, the Safari engine ran the Python part about ten times slower in our test on a Mac: more than two minutes per picture. Over `https://` it is normal. Chrome's engine was fine both ways. Merging is not releasing, so these steps can wait until after the merge.
 
-**The published version** is at <https://zsturman.github.io/Adaptive-Generative-Visual-Memory/>. It changes only when a pull request is merged.
+**The published version** is at <https://zsturman.github.io/Adaptive-Generative-Visual-Memory/>. It has everything planned for 0.3.0, so use it for this checklist. It changes only when a pull request is merged.
 
 ## Devices
 
