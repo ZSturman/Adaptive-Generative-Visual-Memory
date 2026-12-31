@@ -172,9 +172,11 @@ final class DemoTouch: XCTestCase {
         XCUIDevice.shared.orientation = .portrait; Thread.sleep(forTimeInterval: 2)
         check("12", wide && fits && forgotten() == at, "turned and back, still at \(at)%")
         XCUIDevice.shared.press(.home); Thread.sleep(forTimeInterval: 62); safari.activate(); Thread.sleep(forTimeInterval: 1)
-        let kept = forgotten() == at && size.exists
+        let back = forgotten(), kept = back == at && size.exists
+        say("after a minute: \(back)%, size \(size.exists ? size.label : "?"), slider \(slider.frame), status \(text("Drag the strip to forget.").exists), label kept \(button("Show the parts of helmet").exists)")
+        reach(slider)          // turning can leave it under Safari's address bar
         slider.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).press(forDuration: 0.05, thenDragTo: slider.coordinate(withNormalizedOffset: CGVector(dx: 0.8, dy: 0.5)))
-        check("13", kept && forgotten() > at, "after a minute in the background: state kept, now \(forgotten())%")
+        check("13", kept && forgotten() > at, "after a minute in the background: \(back)% was \(at)%, after a drag \(forgotten())%")
     }
 
     func test3Save() {
