@@ -25,12 +25,24 @@ python -m http.server -d demo/dist 8000     # open http://localhost:8000
 
 ## Tested with
 
-[`check.py`](check.py) drives the page in Chrome 159, Firefox 162 and WebKit 27.2, the engine of Safari, and in emulated iPhone 15 and Pixel 7 layouts. It tries every style, both kinds of comparison, quick switching on a slow connection, a failed download, selecting, labeling, invalid edits, removing, uploading and a broken file. All five passed in December 2026. An upload took 8 to 13 seconds on a fast laptop, and another style of it up to 9. It has not been tried on a physical phone.
+[`check.py`](check.py) drives the page in Chrome 159, Firefox 162 and WebKit 27.2, the engine of Safari, and in emulated iPhone 15 and Pixel 7 layouts. It tries every style, both kinds of comparison, quick switching on a slow connection, a failed download, selecting, labeling, invalid edits, removing, uploading and a broken file. All five passed in December 2026. An upload took 8 to 13 seconds on a fast laptop, and another style of it up to 9. Results on real phones are in the [checklist](DEVICE_CHECKLIST.md).
 
 ```bash
 pip install playwright && playwright install firefox webkit    # and Google Chrome
 python demo/build.py && python demo/check.py
 ```
+
+**With real touches on a phone.** Emulated layouts missed that Safari on an iPhone moves a slider only by its handle, so two scripts do the steps of the checklist through the phone's own touch input, on the published page. Both also run on a simulator or emulator, which does not count as a phone test.
+
+```bash
+python demo/android.py                      # Android phone on USB, unlocked, USB debugging on
+
+cd demo/iphone && xcodegen                  # iPhone on USB, unlocked; needs Xcode and XcodeGen
+xcodebuild test -project DemoTouch.xcodeproj -scheme DemoTouch -destination id=DEVICE \
+  -derivedDataPath build DEVELOPMENT_TEAM=YOUR_TEAM | grep RESULT
+```
+
+The iPhone test picks the newest photo in the library, which stays in the browser, and leaves two small files in Downloads.
 
 ## Hosting
 
