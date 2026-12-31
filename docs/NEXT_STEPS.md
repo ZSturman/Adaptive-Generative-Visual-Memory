@@ -21,24 +21,23 @@ pip install agvm==0.2.0a1
 Needed:
 
 - [x] 0.2.0a1 is on PyPI and installs, so that 0.3.0 is an update and not a first attempt.
-- [ ] CI is green on `main`, including the oldest supported versions.
+- [x] CI is green on `main`, including the oldest supported versions, Windows and macOS.
 - [ ] The required steps of the [phone checklist](../demo/DEVICE_CHECKLIST.md) pass on one iPhone and one Android phone.
-- [ ] Default results still match the 0.2.0a1 baseline (`tests/test_baseline.py`).
-- [ ] New styles are still marked experimental everywhere, and the version number and changelog are final.
+- [x] Default results still match the 0.2.0a1 baseline (`tests/test_baseline.py`).
+- [x] New styles are still marked experimental everywhere.
+- [x] The version number, changelog and install instructions are ready in the draft pull request from `release/0.3.0`. The package was built, checked, and installed fresh and over 0.2.0a1.
 
-On the day, in one commit:
+On the day:
 
-- [ ] `__version__ = "0.3.0"` in `agvm/__init__.py`
-- [ ] `CHANGELOG.md`: *Unreleased* becomes *0.3.0* with the date, and the links at the end follow
-- [ ] `README.md`: drop "These are in the development version, so install from GitHub to try them", and "0.2.0a1, an alpha" next to the install command
-- [ ] Merge, wait for CI, then tag that commit `v0.3.0`. The tag publishes
+- [ ] Fill in the checklist, and put the date in place of `RELEASE_DATE` in `CHANGELOG.md`
+- [ ] Merge that pull request, wait for CI, then tag the merge commit `v0.3.0`. The tag publishes
+- [ ] Check `pip install agvm` in a clean environment, make the GitHub release, and update the portfolio
 
 **The study is not needed** for a release that keeps `remove` as the default. It is needed for any claim about people, and for changing the default.
 
 ## Worth doing next
 
 - **Run the study with people.** [`study/`](../study/README.md) has everything. Start with the [checklist](../study/CHECKLIST.md). `defocus` stays experimental unless the result meets the [rule written beforehand](EVALUATION.md#when-would-defocus-become-the-default).
-- **Try the demo on real phones** with this [checklist](../demo/DEVICE_CHECKLIST.md).
 - **Close the rest of the gap to blur.** Softening shapes one by one [did not help](DEGRADATION.md). `defocus` halved the gap. Choosing the order by what viewers recognize, not by pixel error, has not been tried.
 - **Find subjects automatically**, as an optional extra. Labels protect parts but do not yet help recognition.
 - **SVG export**, so memories open in drawing tools.

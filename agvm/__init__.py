@@ -4,7 +4,7 @@ Store pictures as small, readable programs of parametric shapes; render
 them at any size; and let them forget detail in order of importance.
 """
 
-__version__ = "0.3.0.dev0"
+__version__ = "0.3.0"
 
 from .compare import compare_images
 from .decay import apply_decay, decay_series

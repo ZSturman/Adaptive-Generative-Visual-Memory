@@ -30,7 +30,7 @@ Python 3.10 or newer. The only dependencies are NumPy and Pillow. On Windows, th
 
 ```bash
 python -m venv .venv && source .venv/bin/activate
-pip install agvm            # 0.2.0a1, an alpha
+pip install agvm
 agvm validate               # encodes the 12 bundled samples and prints a report
 ```
 
@@ -72,7 +72,7 @@ More in [`examples/`](https://github.com/ZSturman/Adaptive-Generative-Visual-Mem
 
 ![Three photos being forgotten](https://raw.githubusercontent.com/ZSturman/Adaptive-Generative-Visual-Memory/main/docs/images/forgetting.jpg)
 
-**Other ways to forget (experimental).** Shapes can also soften, fade, lose color or go out of focus. `agvm styles` puts them side by side, and the [demo](https://zsturman.github.io/Adaptive-Generative-Visual-Memory/) lets you compare any two at equal error. These are in the development version, so install from GitHub to try them.
+**Other ways to forget (experimental).** Shapes can also soften, fade, lose color or go out of focus. `agvm styles` puts them side by side, and the [demo](https://zsturman.github.io/Adaptive-Generative-Visual-Memory/) lets you compare any two at equal error.
 
 ```bash
 agvm styles photo.jpg -o styles.png             # all styles, one sheet

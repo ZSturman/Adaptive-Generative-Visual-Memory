@@ -36,7 +36,7 @@ Open the **[demo](https://zsturman.github.io/Adaptive-Generative-Visual-Memory/)
 - When you save, Safari asks whether to download. The file is then in the Files app, under *Downloads*. To move a picture to Photos, open it there, press Share, and choose *Save Image*.
 
 **Android (Chrome)**
-- *Choose a picture* offers your photos, and on most phones the camera.
+- *Choose a picture* offers your photos. On an iPhone it also offers the camera; on Android, use *Take a photo*.
 - Saved files are in *Downloads*, in the Files app.
 
 **Computer**
