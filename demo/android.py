@@ -4,7 +4,8 @@
     python demo/android.py                   # phone on USB, unlocked, with USB debugging on
 
 Touches go through Android itself, not through the browser. The script adds a test photo to the phone
-and saves two files, and deletes all of them at the end. It takes no screenshots and does not read other files.
+and saves two files, and deletes all of them at the end. It takes no screenshots
+and does not read other files.
 An emulator run is not a phone test: the script says which one it was.
 """
 
@@ -57,10 +58,12 @@ class Phone:
         w, h = map(int, re.findall(r"(\d+)x(\d+)", sh("wm size"))[-1])
         if int(re.search(r"\d", sh("dumpsys input | grep -m1 -i 'orientation'") or "0")[0]) % 2:
             w, h = h, w
-        self.js("""() => { window.seen = null; const eat = e => { e.preventDefault(); e.stopImmediatePropagation();
+        self.js("""() => { window.seen = null; const eat = e => {
+            e.preventDefault(); e.stopImmediatePropagation();
             if (e.type === 'pointerdown') window.seen = [e.clientX, e.clientY];
             if (e.type === 'click') for (const t of kinds) removeEventListener(t, eat, true); };
-            const kinds = ['pointerdown', 'pointerup', 'touchstart', 'touchend', 'mousedown', 'mouseup', 'click'];
+            const kinds = ['pointerdown', 'pointerup', 'touchstart', 'touchend',
+                'mousedown', 'mouseup', 'click'];
             for (const t of kinds) addEventListener(t, eat, { capture: true, passive: false });
             setTimeout(() => { for (const t of kinds) removeEventListener(t, eat, true); }, 700); }""")
         sh(f"input tap {w // 2} {h // 2}")
@@ -144,7 +147,8 @@ def run(p, url, emulator):
     url += f"?check={int(time.time())}"  # so that the tab can be told from older ones
     adb("forward", "tcp:9333", "localabstract:chrome_devtools_remote")
     sh(
-        f"am start -n com.android.chrome/com.google.android.apps.chrome.Main -a android.intent.action.VIEW -d '{url}'"
+        "am start -n com.android.chrome/com.google.android.apps.chrome.Main "
+        f"-a android.intent.action.VIEW -d '{url}'"
     )
     for left in range(10, -1, -1):  # Chrome needs a moment to answer
         time.sleep(3)
@@ -267,7 +271,8 @@ def run(p, url, emulator):
     sh("settings put system user_rotation 0")
     time.sleep(2)
     sh(
-        f"settings put system user_rotation {before[1]}; settings put system accelerometer_rotation {before[0]}"
+        f"settings put system user_rotation {before[1]}; "
+        f"settings put system accelerometer_rotation {before[0]}"
     )
     report(12, wide and f.value() == 9, "turned and back, nothing cut off, strength kept")
     sh("input keyevent 3")
@@ -313,7 +318,8 @@ def main() -> int:
     emulator = sh("getprop ro.kernel.qemu") == "1" or sh("getprop ro.boot.qemu") == "1"
     chrome = re.search(r"versionName=(\S+)", sh("dumpsys package com.android.chrome"))
     print(
-        f"{'EMULATOR, not a phone test' if emulator else 'PHYSICAL PHONE'}: {sh('getprop ro.product.model')}, "
+        f"{'EMULATOR, not a phone test' if emulator else 'PHYSICAL PHONE'}: "
+        f"{sh('getprop ro.product.model')}, "
         f"Android {sh('getprop ro.build.version.release')}, Chrome {chrome[1] if chrome else '?'}",
         flush=True,
     )
@@ -326,7 +332,8 @@ def main() -> int:
         )
         adb("forward", "--remove", "tcp:9333")
     print(
-        "Left for a person: whether the camera photo looks right (9), opening the saved files in the Files app (14), 15, 16 and 17."
+        "Left for a person: whether the camera photo looks right (9), "
+        "opening the saved files in the Files app (14), 15, 16 and 17."
     )
     return sum(not ok for _, ok in results)
 
