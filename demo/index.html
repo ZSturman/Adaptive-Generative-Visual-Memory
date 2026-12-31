@@ -181,11 +181,8 @@ $("snap").hidden = device !== "android";
 let config, worker, current, job = 0, timer, picked = [], working = false, pending = "";
 
 const canvas = (w, h) => Object.assign(document.createElement("canvas"), { width: w, height: h });
-const picture = (bytes, w, h) => {
-  const c = canvas(w, h);
-  c.getContext("2d").putImageData(new ImageData(new Uint8ClampedArray(bytes), w, h), 0, 0);
-  return c;
-};
+// Stored pictures are bitmaps, not canvases: when a browser drops its graphics memory, canvases turn blank.
+const picture = (bytes, w, h) => createImageBitmap(new ImageData(new Uint8ClampedArray(bytes), w, h));
 const loadImage = url => new Promise((ok, no) => {
   const i = new Image(); i.onload = () => ok(i); i.onerror = () => no(new Error("Could not load " + url)); i.src = url;
 });
@@ -365,9 +362,8 @@ async function example(ex, button) {
 }
 async function ready(ex, style) {        // frames of an example that were drawn in advance
   const [info, sheet] = await Promise.all([get(ex.ways[style].info).then(r => r.json()), loadImage(ex.ways[style].sheet)]);
-  return { info, frames: Array.from({ length: info.frames }, (_, i) => {
-    const c = canvas(info.w, info.h); c.getContext("2d").drawImage(sheet, 0, -i * info.h); return c;
-  }) };
+  return { info, frames: await Promise.all(Array.from({ length: info.frames }, (_, i) =>
+    createImageBitmap(sheet, 0, i * info.h, info.w, info.h))) };
 }
 async function need() {                  // get whichever chosen way is still missing, then redraw
   const data = current, style = [$("way").value, $("left").value].find(s => s && !data.ways[s]);
@@ -395,17 +391,21 @@ function ask(request, bytes, name, keep, done, into) {
   if (!worker) {
     worker = new Worker("worker.js", { type: "module" });
     worker.onerror = () => { working = false; worker = null; controls(); status("Could not start Python in this browser. The examples still work.", true); };
-    worker.onmessage = ({ data }) => {
+    worker.onmessage = async ({ data }) => {
       if (data.id !== undefined && data.id !== job) return;
       if (data.type === "progress") {
         if (!working) return;
         if (data.stage === "loading") return status("Loading Python (about 10 MB, first time only)…");
         return status(data.stage === "shapes" ? "Placing shapes" : "Ranking and forgetting", false, data.done / data.total);
       }
+      if (data.type === "error") { working = false; giveUp(); controls(); return status(data.message, true); }
+      const { w, h } = data.info, p = pending;
+      let source, frames;
+      try { [source, ...frames] = await Promise.all([data.source, ...data.frames].map(f => picture(f, w, h))); } catch { /* below */ }
+      if (data.id !== job) return;         // something else was chosen in the meantime
       working = false;
-      if (data.type === "error") { giveUp(); controls(); return status(data.message, true); }
-      const { w, h } = data.info, p = pending, frames = data.frames.map(f => picture(f, w, h));
-      const target = p.into || { ...data.info, ways: {}, source: picture(data.source, w, h), memory: data.memory, bytes: p.bytes, name: p.name };
+      if (!frames) { giveUp(); controls(); return status("This device ran out of memory for pictures. Reload the page to go on.", true); }
+      const target = p.into || { ...data.info, ways: {}, source, memory: data.memory, bytes: p.bytes, name: p.name };
       addWay(target, data.info, frames);
       if (!p.into) show(target, p.keep); else controls();
       status(p.done); need();
@@ -489,6 +489,7 @@ $("play").onclick = () => {
   $("play").textContent = "Pause";
   timer = setInterval(() => { s.value = +s.value + 1; step(); if (+s.value >= STEPS - 1) stop(); }, 180);
 };
+for (const id of ["source", "memory", "strip", "overlay"]) $(id).addEventListener("contextrestored", () => { if (current) { film(); step(); } });
 addEventListener("dragover", e => { e.preventDefault(); document.body.classList.add("drop"); });
 addEventListener("dragleave", e => { if (!e.relatedTarget) document.body.classList.remove("drop"); });
 addEventListener("drop", e => { e.preventDefault(); document.body.classList.remove("drop"); encode(e.dataTransfer.files[0]); });
