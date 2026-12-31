@@ -56,6 +56,15 @@ textarea { height:190px; resize:vertical; margin-top:10px; display:block; }
 #status.bad { color:var(--mark); }
 progress { width:180px; accent-color:var(--mark); vertical-align:middle; }
 .drop main { outline:3px dashed var(--mark); outline-offset:-8px; }
+.steps { margin:12px 0 0; padding-left:1.4em; max-width:66ch; }
+.steps li { margin:3px 0; }
+.note { font-size:14px; margin-top:8px; }
+.about { margin-top:28px; border-top:1px solid var(--line); padding-top:18px; }
+.about p + h2 { margin-top:16px; }
+summary { cursor:pointer; font-weight:600; padding:10px 0; }
+details { border-bottom:1px solid var(--line); }
+details ul { margin:0 0 14px; padding-left:1.3em; max-width:66ch; }
+details li { margin:4px 0; }
 footer { margin-top:34px; border-top:1px solid var(--line); padding-top:16px; font-size:14px; }
 @media (max-width:760px) { .inspect { grid-template-columns:1fr; } }
 @media (max-width:560px) { .pair { gap:8px; } figcaption { flex-direction:column; gap:0; } }
@@ -66,12 +75,17 @@ footer { margin-top:34px; border-top:1px solid var(--line); padding-top:16px; fo
 <body>
 <main>
   <h1>Watch a picture be forgotten</h1>
-  <p>AGVM redraws a picture as a stack of simple shapes, ranks the shapes by how much they matter, and forgets the least important first. Your picture is processed in this tab and is not uploaded.</p>
+  <p>AGVM redraws a photo with simple shapes, then lets it fade: fine detail goes first, broad color and layout last. <a href="#about">What is this for?</a></p>
+  <ol class="steps">
+    <li><b>Pick a picture:</b> an example, or your own. Yours stays on this device.</li>
+    <li><b>Drag the strip</b> under the pictures to the right, or press Play.</li>
+    <li><b>Save</b> what you like. <a href="#device">Help for your device</a></li>
+  </ol>
 
   <div class="controls">
+    <span id="examples" role="group" aria-label="Examples"><span aria-hidden="true">Examples:</span> </span>
     <label class="file">Choose a picture<input id="file" type="file" accept="image/*"></label>
-    <span id="examples" role="group" aria-label="Examples"></span>
-    <label>Detail
+    <label>Detail of your picture
       <select id="detail"><option>sketch</option><option>low</option><option selected>medium</option><option>high</option></select></label>
   </div>
   <p id="status" role="status"></p>
@@ -88,6 +102,7 @@ footer { margin-top:34px; border-top:1px solid var(--line); padding-top:16px; fo
   <div class="ends"><span>Full memory</span><span id="label" aria-hidden="true"></span><span>One color</span></div>
   <p id="wayinfo" style="margin-top:14px; min-height:3em"></p>
   <label id="matchrow" style="margin-top:8px" hidden><input id="match" type="checkbox"> Compare at equal error: move the left picture to where its dB value is closest to the right one</label>
+  <p class="note">“Parts” counts the shapes in use. “dB” says how close the result is to the original: higher is closer.</p>
   <div class="row">
     <button id="play">Play</button>
     <button id="png">Save picture</button>
@@ -106,7 +121,7 @@ footer { margin-top:34px; border-top:1px solid var(--line); padding-top:16px; fo
     </section>
     <section aria-labelledby="h-part">
       <h2 id="h-part">Parts</h2>
-      <p id="picked" role="status">Click a shape in the memory, or drag across an area.</p>
+      <p id="picked" role="status"></p>
       <textarea id="node" spellcheck="false" aria-label="The selected part as JSON" readonly></textarea>
       <div class="row">
         <button id="prev" aria-label="Previous part">‹</button><button id="next" aria-label="Next part">›</button>
@@ -116,6 +131,31 @@ footer { margin-top:34px; border-top:1px solid var(--line); padding-top:16px; fo
       </div>
     </section>
   </div>
+
+  <section id="about" class="about" aria-labelledby="h-about">
+    <h2 id="h-about">What is this for?</h2>
+    <p>It is a creative tool and an experiment. Make shape versions of your photos, or find out how much of a picture can go before you no longer know what it shows. The saved memory is plain text that people and programs can read, edit and draw again at any size.</p>
+    <h2>How does it work?</h2>
+    <p>First, AGVM paints a soft color background and covers it with a few hundred ellipses, triangles, rectangles and soft blobs. Then it works out how much of the picture each shape restores. Forgetting removes the shapes that restore the least, and the others change color a little to stand in for them.</p>
+  </section>
+
+  <section id="device" class="about" aria-labelledby="h-device">
+    <h2 id="h-device">Help for your device</h2>
+    <p>The examples are ready at once. Your first own picture, label or edit loads about 10 MB of Python, then takes some seconds to half a minute.</p>
+    <details data-for="ios"><summary>iPhone and iPad</summary><ul>
+      <li><b>Your picture:</b> tap Choose a picture, then pick one from your library, take a photo, or choose a file. HEIC photos work.</li>
+      <li><b>Saving:</b> Safari asks whether to download. Find the file in the Files app, under Downloads. To move a picture to Photos, open it there, tap Share, then Save Image.</li>
+      <li><b>Selecting shapes:</b> tap one in the right picture. For several, tap Select an area, then drag.</li></ul></details>
+    <details data-for="android"><summary>Android</summary><ul>
+      <li><b>Your picture:</b> tap Choose a picture, then pick a photo or use the camera.</li>
+      <li><b>Saving:</b> files go to Downloads, in the Files app.</li>
+      <li><b>Selecting shapes:</b> tap one in the right picture. For several, tap Select an area, then drag.</li></ul></details>
+    <details data-for="computer"><summary>Mac, Windows and Linux</summary><ul>
+      <li><b>Your picture:</b> click Choose a picture, or drop a photo anywhere on this page.</li>
+      <li><b>Saving:</b> files go to your browser’s downloads folder.</li>
+      <li><b>Selecting shapes:</b> click one in the right picture, or drag across an area. When the strip is selected, the arrow keys move it.</li>
+      <li><b>Animations and many pictures:</b> install the free command-line tool with <code>pip install agvm</code>. The <a href="https://github.com/ZSturman/Adaptive-Generative-Visual-Memory/blob/main/docs/GETTING_STARTED.md">guide</a> goes through it step by step.</li></ul></details>
+  </section>
 
   <footer><p>Importance here means how much of the picture a shape restores. It is not a model of human memory, and this is not image compression: a WebP file of the same size looks far better. Example photos: astronaut (NASA, public domain), cat and coffee (CC0), from the scikit-image collection.</p></footer>
 </main>
@@ -130,6 +170,11 @@ const WAYS = {
   defocus: ["Lose focus", "Experiment: the same shapes stay as with removal, but all of them blur as detail is lost."],
 };
 const STEPS = 25, $ = id => document.getElementById(id);
+const touch = matchMedia("(pointer:coarse)").matches;
+// iPads present themselves as Macs, but Macs have no touch screen.
+const device = /iPhone|iPad/.test(navigator.userAgent) || (/Mac/.test(navigator.userAgent) && navigator.maxTouchPoints > 1) ? "ios"
+  : /Android/.test(navigator.userAgent) ? "android" : "computer";
+document.querySelector(`details[data-for=${device}]`).open = true;
 let config, worker, current, job = 0, timer, picked = [], working = false, pending = "";
 
 const canvas = (w, h) => Object.assign(document.createElement("canvas"), { width: w, height: h });
@@ -242,7 +287,7 @@ function pick(ids) {
   const one = found.length === 1 || (found.length && found.every(p => p.id === found[0].id));
   $("node").value = one ? JSON.stringify({ id: found[0].id, type: found[0].type, params: found[0].params }, null, 1).replace(/\[\s+([^\[\]]*?)\s+\]/g, (_, x) => "[" + x.replace(/\s+/g, " ") + "]") : "";
   $("node").readOnly = !one;
-  $("picked").textContent = !found.length ? "Click a shape in the memory, or drag across an area."
+  $("picked").textContent = !found.length ? (touch ? "Tap a shape in the right picture. For several, use Select an area." : "Click a shape in the right picture, or drag across an area.")
     : one ? `One ${found[0].type.replaceAll("_", " ")} selected${gone ? " (already forgotten here)" : ""}. Edit its numbers and apply.`
     : `${found.length} parts selected${gone ? `, ${gone} already forgotten here` : ""}.`;
   controls(); outline();

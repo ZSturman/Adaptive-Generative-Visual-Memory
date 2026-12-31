@@ -12,9 +12,21 @@ agvm forget photo.jpg -o photo.gif
 
 > **Status: alpha.** This is a research and creative-coding project. It is not an image compressor and not a model of human memory. See [limitations](#limitations).
 
+## What it does, and what for
+
+![A photo of a coffee cup, the same photo made of shapes, and two versions with most shapes forgotten](https://raw.githubusercontent.com/ZSturman/Adaptive-Generative-Visual-Memory/main/docs/images/how-it-works.jpg)
+
+1. **Encode.** A photo becomes a list of simple shapes, called a *memory*.
+2. **Forget.** The shapes that matter least to the picture go first.
+3. **Draw.** Whatever is left can be drawn at any size.
+
+Use it to make shape versions and fading animations of photos, to explore how much of a picture can go before you no longer know what it shows, or to build on a picture format that is plain, editable JSON.
+
+**New here?** The [getting started guide](https://github.com/ZSturman/Adaptive-Generative-Visual-Memory/blob/main/docs/GETTING_STARTED.md) goes through it step by step, for iPhone, Android, macOS, Windows and Linux. On a phone, use the [demo](https://zsturman.github.io/Adaptive-Generative-Visual-Memory/).
+
 ## Install
 
-Python 3.10 or newer. The only dependencies are NumPy and Pillow.
+Python 3.10 or newer. The only dependencies are NumPy and Pillow. On Windows, the first line is `py -m venv .venv; .venv\Scripts\Activate.ps1`.
 
 ```bash
 python -m venv .venv && source .venv/bin/activate
@@ -119,6 +131,7 @@ AGVM's own part is an experiment built on top: forgetting that needs only the sa
 
 ## Documentation
 
+- [Getting started](https://github.com/ZSturman/Adaptive-Generative-Visual-Memory/blob/main/docs/GETTING_STARTED.md)
 - [Architecture and file format](https://github.com/ZSturman/Adaptive-Generative-Visual-Memory/blob/main/docs/ARCHITECTURE.md)
 - [Benchmarks](https://github.com/ZSturman/Adaptive-Generative-Visual-Memory/blob/main/docs/BENCHMARKS.md)
 - [Does meaning survive forgetting? Tests and a study plan](https://github.com/ZSturman/Adaptive-Generative-Visual-Memory/blob/main/docs/EVALUATION.md)

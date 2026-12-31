@@ -1,4 +1,4 @@
-"""Check the README: every `agvm` command runs, every Python block runs, every link resolves.
+"""Check the README and the guide: every `agvm` command and Python block runs, every link resolves.
 
     python scripts/check_docs.py [--online]
 
@@ -45,14 +45,15 @@ def links(online: bool) -> list:
 
 def commands() -> list:
     bad = []
-    text = (ROOT / "README.md").read_text()
+    text = "\n".join((ROOT / d).read_text() for d in ("README.md", "docs/GETTING_STARTED.md"))
     agvm = [sys.executable, "-m", "agvm"]
     with tempfile.TemporaryDirectory() as tmp:
-        shutil.copy(ROOT / "docs/images/source/coffee.jpg", Path(tmp) / "photo.jpg")
+        for name in ("photo.jpg", "coffee.jpg"):
+            shutil.copy(ROOT / "docs/images/source/coffee.jpg", Path(tmp) / name)
         env = {k: v for k, v in os.environ.items() if k != "PYTHONPATH"}
         found = [ln.split("#")[0].strip() for b in re.findall(r"```bash\n(.*?)```", text, re.S)
                  for ln in b.splitlines() if ln.startswith("agvm ")]
-        found.sort(key=lambda c: " forget photo.jpg" not in c and " encode " not in c)
+        found.sort(key=lambda c: (".jpg -o" not in c and " encode " not in c, "decay" not in c))
         jobs = [(c, f'"{sys.executable}" -m {c}') for c in found]
         jobs += [("python block", [sys.executable, "-c", b])
                  for b in re.findall(r"```python\n(.*?)```", text, re.S)]

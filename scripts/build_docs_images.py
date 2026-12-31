@@ -25,6 +25,7 @@ from agvm.cli import SAMPLES
 from agvm.cli import main as cli
 from agvm.fonts import load_font
 from agvm.shapefit import DETAIL_LEVELS
+from agvm.shapes import SHAPE_KINDS
 from agvm.styles import STYLES
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -62,6 +63,27 @@ def sheet(rows, titles, path, height=170, quality=86):
     print(path.relative_to(ROOT), out.size, f"{path.stat().st_size // 1024} KB")
 
 
+def steps(photo, memory, path, width=520):
+    """The idea in four pictures, large enough to read on a phone."""
+    pics, titles = [photo], ["1. A photo"]
+    for s in (0, 0.3, 0.6):
+        m = decay_series(memory, [s])[0]
+        n = sum(node.type in SHAPE_KINDS for node in m.nodes.values())
+        pics.append(render_memory(m, photo.size))
+        what = f"{s:.0%} forgotten: {n} shapes left" if s else f"Redrawn with {n} shapes"
+        titles.append(f"{len(pics)}. {what}")
+    height, gap, head = round(width * photo.height / photo.width), 14, 40
+    out = Image.new("RGB", (2 * width + gap, 2 * (head + height) + gap), "white")
+    draw, font = ImageDraw.Draw(out), load_font(24)
+    for i, (p, title) in enumerate(zip(pics, titles)):
+        x, y = i % 2 * (width + gap), i // 2 * (head + height + gap)
+        draw.text((x + 2, y + 5), title, fill=(30, 30, 30), font=font)
+        p = Image.fromarray(np.asarray(p)).resize((width, height), Image.LANCZOS)
+        out.paste(p, (x, y + head))
+    out.save(path, quality=86)
+    print(path.relative_to(ROOT), out.size, titles)
+
+
 def same_error(photo, memory, strength=0.4):
     """Every style, and a plain blur, where its error is closest to hard removal at ``strength``."""
     target = np.asarray(photo, dtype=float)
@@ -95,6 +117,8 @@ def main() -> None:
     sheet([[o] + r for o, r in zip(originals, series)],
           ["original"] + [f"{round(s * 100)}% forgotten" if s else "memory" for s in strengths],
           OUT / "forgetting.jpg", 150)
+
+    steps(originals[0], medium[0], OUT / "how-it-works.jpg")
 
     levels = list(DETAIL_LEVELS)
     sheet([[o] + [render_memory(encode_image(s, detail=d), z) for d in levels]
