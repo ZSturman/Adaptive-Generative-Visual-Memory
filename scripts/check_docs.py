@@ -29,7 +29,7 @@ def links(online: bool) -> list:
                 ROOT / "demo/DEVICE_CHECKLIST.md", *ROOT.glob("docs/*.md")]:
         if subprocess.run(["git", "check-ignore", "-q", str(doc)], cwd=ROOT).returncode == 0:
             continue
-        for url in sorted(set(re.findall(r"\]\((\S+?)\)", doc.read_text()))):
+        for url in sorted(set(re.findall(r"\]\((\S+?)\)", doc.read_text(encoding="utf-8")))):
             own = OWN.match(url)
             target = ROOT / own.group(1) if own else None if "://" in url else doc.parent / url
             if target is not None and not Path(str(target).split("#")[0]).exists():
@@ -45,7 +45,7 @@ def links(online: bool) -> list:
 
 def commands() -> list:
     bad = []
-    text = "\n".join((ROOT / d).read_text() for d in ("README.md", "docs/GETTING_STARTED.md"))
+    text = "\n".join((ROOT / d).read_text(encoding="utf-8") for d in ("README.md", "docs/GETTING_STARTED.md"))
     agvm = [sys.executable, "-m", "agvm"]
     with tempfile.TemporaryDirectory() as tmp:
         for name in ("photo.jpg", "coffee.jpg"):
