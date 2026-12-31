@@ -174,6 +174,16 @@ def check(p, name, url, shots):
     page.select_option("#way", "remove")
     ready()
 
+    # Phones drop graphics memory, and all canvases with it. The pictures must come back by themselves.
+    if name in ("chrome", "android"):
+        slide(12)
+        time.sleep(0.5)
+        browser.new_browser_cdp_session().send("Browser.crashGpuProcess")
+        time.sleep(4)
+        for where in ("#memory", "#source", "#strip"):
+            colors = Image.open(io.BytesIO(page.locator(where).screenshot())).convert("RGB").resize((32, 32))
+            assert len(colors.getcolors(1024)) > 100, f"{where} is blank after the graphics process stopped"
+
     # Labels: strengths only take parts away.
     counts = []
     for v in (0, 12, 20):
