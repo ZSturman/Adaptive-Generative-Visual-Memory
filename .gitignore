@@ -63,3 +63,4 @@ answers*/
 answers-*.json
 rate-*.csv
 settle.csv
+*.xcodeproj/

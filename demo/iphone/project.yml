@@ -1,0 +1,16 @@
+name: DemoTouch
+options: { bundleIdPrefix: com.example, deploymentTarget: { iOS: "17.0" } }
+targets:
+  DemoTouch:
+    type: bundle.ui-testing
+    platform: iOS
+    sources: [DemoTouch.swift]
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.example.agvm-demo-touch
+        GENERATE_INFOPLIST_FILE: YES
+        SWIFT_VERSION: 5.0
+schemes:
+  DemoTouch:
+    build: { targets: { DemoTouch: [test] } }
+    test: { targets: [DemoTouch] }

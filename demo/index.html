@@ -31,7 +31,7 @@ figcaption select { font-size:14px; min-height:34px; padding:3px 6px; max-width:
 #strip { height:64px; width:100%; object-fit:cover; border-radius:3px; }
 #matchrow:not([hidden]) { display:block; }
 #labels li .name { overflow-wrap:anywhere; }
-#slider { position:absolute; inset:0; width:100%; height:64px; margin:0; appearance:none; -webkit-appearance:none; background:none; cursor:ew-resize; }
+#slider { position:absolute; inset:0; width:100%; height:64px; margin:0; appearance:none; -webkit-appearance:none; background:none; cursor:ew-resize; touch-action:pan-y; }
 #slider::-webkit-slider-runnable-track { height:64px; background:none; }
 #slider::-webkit-slider-thumb { -webkit-appearance:none; width:14px; height:76px; margin-top:-6px; border-radius:5px; background:var(--panel); border:3px solid var(--mark); box-shadow:0 1px 5px #0006; }
 #slider::-moz-range-thumb { width:8px; height:70px; border-radius:5px; background:var(--panel); border:3px solid var(--mark); }
@@ -85,6 +85,7 @@ footer { margin-top:34px; border-top:1px solid var(--line); padding-top:16px; fo
   <div class="controls">
     <span id="examples" role="group" aria-label="Examples"><span aria-hidden="true">Examples:</span> </span>
     <label class="file">Choose a picture<input id="file" type="file" accept="image/*"></label>
+    <label class="file" id="snap" hidden>Take a photo<input id="camera" type="file" accept="image/*" capture="environment"></label>
     <label>Detail of your picture
       <select id="detail"><option>sketch</option><option>low</option><option selected>medium</option><option>high</option></select></label>
   </div>
@@ -147,7 +148,7 @@ footer { margin-top:34px; border-top:1px solid var(--line); padding-top:16px; fo
       <li><b>Saving:</b> Safari asks whether to download. Find the file in the Files app, under Downloads. To move a picture to Photos, open it there, tap Share, then Save Image.</li>
       <li><b>Selecting shapes:</b> tap one in the right picture. For several, tap Select an area, then drag.</li></ul></details>
     <details data-for="android"><summary>Android</summary><ul>
-      <li><b>Your picture:</b> tap Choose a picture, then pick a photo or use the camera.</li>
+      <li><b>Your picture:</b> tap Choose a picture to pick a photo, or Take a photo to use the camera. Chrome on Android cannot open HEIC photos; use JPEG for those.</li>
       <li><b>Saving:</b> files go to Downloads, in the Files app.</li>
       <li><b>Selecting shapes:</b> tap one in the right picture. For several, tap Select an area, then drag.</li></ul></details>
     <details data-for="computer"><summary>Mac, Windows and Linux</summary><ul>
@@ -175,6 +176,8 @@ const touch = matchMedia("(pointer:coarse)").matches;
 const device = /iPhone|iPad/.test(navigator.userAgent) || (/Mac/.test(navigator.userAgent) && navigator.maxTouchPoints > 1) ? "ios"
   : /Android/.test(navigator.userAgent) ? "android" : "computer";
 document.querySelector(`details[data-for=${device}]`).open = true;
+// Android's photo picker has no camera in it. The iPhone's menu has.
+$("snap").hidden = device !== "android";
 let config, worker, current, job = 0, timer, picked = [], working = false, pending = "";
 
 const canvas = (w, h) => Object.assign(document.createElement("canvas"), { width: w, height: h });
@@ -296,7 +299,7 @@ function controls() {
   const none = working || !picked.length;
   for (const id of ["addlabel", "remove"]) $(id).disabled = none;
   $("apply").disabled = none || $("node").readOnly;
-  for (const id of ["file", "detail", "way", "left"]) $(id).disabled = working;
+  for (const id of ["file", "camera", "detail", "way", "left"]) $(id).disabled = working;
 }
 function inPolygon(x, y, line) {
   let hit = false;
@@ -458,7 +461,23 @@ function save(name, blob) {
   a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 60000);   // iOS asks first
 }
 $("slider").oninput = () => { stop(); step(); if (picked.length) pick(picked); };
-$("file").onchange = e => { encode(e.target.files[0]); e.target.value = ""; };
+// Safari on iPhone and iPad moves a range only when the finger lands on its handle. Here the whole strip can be dragged.
+let swipe;
+const slideTo = e => {
+  const s = $("slider"), b = s.getBoundingClientRect(), half = 7, v = Math.round((e.clientX - b.left - half) / (b.width - 2 * half) * (STEPS - 1));
+  if (+s.value !== v) { s.value = v; s.oninput(); }
+};
+$("slider").addEventListener("pointerdown", e => {
+  if (e.pointerType === "mouse" || !e.isPrimary || !current) return;
+  swipe = { x: e.clientX, on: false }; stop(); $("slider").setPointerCapture(e.pointerId);
+});
+$("slider").addEventListener("pointermove", e => {
+  if (!swipe || !e.isPrimary) return;
+  if (swipe.on ||= Math.abs(e.clientX - swipe.x) > 4) slideTo(e);     // not yet: it may become a scroll
+});
+$("slider").addEventListener("pointerup", e => { if (swipe && e.isPrimary) slideTo(e); swipe = null; });
+$("slider").addEventListener("pointercancel", () => { swipe = null; });
+$("file").onchange = $("camera").onchange = e => { encode(e.target.files[0]); e.target.value = ""; };
 $("way").onchange = $("left").onchange = choose;
 $("match").onchange = () => current && step();
 $("detail").onchange = () => lastFile ? encode(lastFile) : status("Detail applies to the next picture you choose.");
