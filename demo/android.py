@@ -65,9 +65,15 @@ class Phone:
             setTimeout(() => { for (const t of kinds) removeEventListener(t, eat, true); }, 700); }""")
         sh(f"input tap {w // 2} {h // 2}")
         time.sleep(0.9)
-        x, y, ratio, b = self.js("""s => { const b = document.querySelector(s).getBoundingClientRect();
-            return [...window.seen, devicePixelRatio, [b.x, b.y, b.width, b.height]]; }""", selector)
-        return (round(w // 2 + (b[0] + dx * b[2] - x) * ratio), round(h // 2 + (b[1] + dy * b[3] - y) * ratio))
+        x, y, ratio, b = self.js(
+            """s => { const b = document.querySelector(s).getBoundingClientRect();
+            return [...window.seen, devicePixelRatio, [b.x, b.y, b.width, b.height]]; }""",
+            selector,
+        )
+        return (
+            round(w // 2 + (b[0] + dx * b[2] - x) * ratio),
+            round(h // 2 + (b[1] + dy * b[3] - y) * ratio),
+        )
 
     def tap(self, selector, dx=0.5, dy=0.5):
         x, y = self.where(selector, dx, dy)
@@ -95,15 +101,20 @@ class Phone:
         return False
 
     def choose(self, menu, value):
-        name = self.js("([m, v]) => document.querySelector(`#${m} option[value='${v}']`).textContent", [menu, value])
+        name = self.js(
+            "([m, v]) => document.querySelector(`#${m} option[value='${v}']`).textContent", [menu, value]
+        )
         self.tap(f"#{menu}")
         return self.tap_screen(f"^{re.escape(name)}( |$)")
 
     def ready(self, seconds=20):
         t0 = time.time()
-        self.page.wait_for_function("""() => { const w = document.getElementById('way').value,
+        self.page.wait_for_function(
+            """() => { const w = document.getElementById('way').value,
             l = document.getElementById('left').value;
-            return current && !working && current.ways[w] && (!l || current.ways[l]); }""", timeout=seconds * 1000)
+            return current && !working && current.ways[w] && (!l || current.ways[l]); }""",
+            timeout=seconds * 1000,
+        )
         return time.time() - t0
 
     def python(self, seconds=300):
@@ -124,14 +135,18 @@ def photo(file):
     """A 12-megapixel upright photo, stored sideways as phones do."""
     exif = Image.Exif()
     exif[274] = 6
-    Image.open(CAT).convert("RGB").resize((4032, 3024), Image.Resampling.BICUBIC).save(file, quality=92, exif=exif)
+    Image.open(CAT).convert("RGB").resize((4032, 3024), Image.Resampling.BICUBIC).save(
+        file, quality=92, exif=exif
+    )
 
 
 def run(p, url, emulator):
-    url += f"?check={int(time.time())}"        # so that the tab can be told from older ones
+    url += f"?check={int(time.time())}"  # so that the tab can be told from older ones
     adb("forward", "tcp:9333", "localabstract:chrome_devtools_remote")
-    sh(f"am start -n com.android.chrome/com.google.android.apps.chrome.Main -a android.intent.action.VIEW -d '{url}'")
-    for left in range(10, -1, -1):          # Chrome needs a moment to answer
+    sh(
+        f"am start -n com.android.chrome/com.google.android.apps.chrome.Main -a android.intent.action.VIEW -d '{url}'"
+    )
+    for left in range(10, -1, -1):  # Chrome needs a moment to answer
         time.sleep(3)
         try:
             browser = p.chromium.connect_over_cdp("http://127.0.0.1:9333")
@@ -154,8 +169,11 @@ def run(p, url, emulator):
             f.js("slider.value = 0; step()")
             old = f.shown()
             f.drag("#slider", (start, 0.5), (0.6, 0.5), ms)
-            report(2, 10 <= f.value() <= 18 and f.shown() != old,
-                   f"dragged {speed} from {start:.0%} to 60% of the strip: strength {f.value()} of 24")
+            report(
+                2,
+                10 <= f.value() <= 18 and f.shown() != old,
+                f"dragged {speed} from {start:.0%} to 60% of the strip: strength {f.value()} of 24",
+            )
     f.js("slider.value = 0; step()")
     f.tap("#play")
     time.sleep(0.5)
@@ -173,8 +191,11 @@ def run(p, url, emulator):
     f.ready()
     f.tap("#match")
     db = [float(re.search(r"([\d.]+) dB", page.inner_text(i))[1]) for i in ("#srcinfo", "#meminfo")]
-    report(5, page.is_checked("#match") and abs(db[0] - db[1]) < 0.6
-           and f.js("source.toDataURL()") != f.shown(), f"dB values {db}, pictures differ")
+    report(
+        5,
+        page.is_checked("#match") and abs(db[0] - db[1]) < 0.6 and f.js("source.toDataURL()") != f.shown(),
+        f"dB values {db}, pictures differ",
+    )
     f.tap("#match")
     f.choose("left", "")
     f.choose("way", "remove")
@@ -192,7 +213,7 @@ def run(p, url, emulator):
     report(6, f.js("visualViewport.scale") == 1, "the page does not zoom when typing")
     sh("input keyevent 66")
     took, status = f.python()
-    f.js("document.activeElement.blur()")    # puts the keyboard away
+    f.js("document.activeElement.blur()")  # puts the keyboard away
     time.sleep(1)
     report(8, "Labeled" in status, f"{status} ({took:.0f} s, first use)")
 
@@ -205,7 +226,7 @@ def run(p, url, emulator):
     time.sleep(4)
     f.tap("label.file")
     time.sleep(2)
-    if f.tap_screen(r"^\S+ (photo )?taken on", 15):              # the newest photo, which is ours
+    if f.tap_screen(r"^\S+ (photo )?taken on", 15):  # the newest photo, which is ours
         f.tap_screen(r"^(Add|Done|Select)\b", 2)
         took, status = f.python()
         w, h = f.js("[current.w, current.h]")
@@ -217,12 +238,15 @@ def run(p, url, emulator):
     f.tap_screen(r"^(While using the app|Allow)", 3)
     if emulator:
         f.tap_screen(r"^(NEXT|Next)", 4)
-        time.sleep(15)                          # the emulated camera starts slowly
+        time.sleep(15)  # the emulated camera starts slowly
         f.tap_screen(r"Shutter$", 10)
         time.sleep(3)
         f.tap_screen(r"done_button|Done$", 15)
     else:
-        print("      Now take a photo with the phone held upright, and accept it. Waiting two minutes.", flush=True)
+        print(
+            "      Now take a photo with the phone held upright, and accept it. Waiting two minutes.",
+            flush=True,
+        )
     try:
         page.wait_for_function("working", timeout=30_000 if emulator else 120_000)
         took, status = f.python()
@@ -242,14 +266,20 @@ def run(p, url, emulator):
     wide = f.js("innerWidth > innerHeight && document.documentElement.scrollWidth <= innerWidth")
     sh("settings put system user_rotation 0")
     time.sleep(2)
-    sh(f"settings put system user_rotation {before[1]}; settings put system accelerometer_rotation {before[0]}")
+    sh(
+        f"settings put system user_rotation {before[1]}; settings put system accelerometer_rotation {before[0]}"
+    )
     report(12, wide and f.value() == 9, "turned and back, nothing cut off, strength kept")
     sh("input keyevent 3")
     time.sleep(62)
     sh("am start -n com.android.chrome/com.google.android.apps.chrome.Main")
     time.sleep(2)
     f.drag("#slider", (0.4, 0.5), (0.8, 0.5))
-    report(13, f.value() > 12 and f.js("Object.keys(current.ways).length") > 1, "still works after a minute away")
+    report(
+        13,
+        f.value() > 12 and f.js("Object.keys(current.ways).length") > 1,
+        "still works after a minute away",
+    )
 
     # Playwright takes over downloads when it connects. Give them back to Chrome.
     browser.new_browser_cdp_session().send("Browser.setDownloadBehavior", {"behavior": "default"})
@@ -262,8 +292,11 @@ def run(p, url, emulator):
         time.sleep(3)
         data = adb("exec-out", "cat", f"/sdcard/Download/{file}", raw=True)
         try:
-            note = (f"picture {Image.open(io.BytesIO(data)).size}" if file.endswith("png")
-                    else f"memory with {len(json.loads(data)['nodes'])} nodes")
+            note = (
+                f"picture {Image.open(io.BytesIO(data)).size}"
+                if file.endswith("png")
+                else f"memory with {len(json.loads(data)['nodes'])} nodes"
+            )
             report(14, True, f"{file} is in Downloads and valid: {note}")
         except Exception as exc:
             report(14, False, f"{file}: {type(exc).__name__}, {len(data)} bytes")
@@ -279,15 +312,22 @@ def main() -> int:
         return 2
     emulator = sh("getprop ro.kernel.qemu") == "1" or sh("getprop ro.boot.qemu") == "1"
     chrome = re.search(r"versionName=(\S+)", sh("dumpsys package com.android.chrome"))
-    print(f"{'EMULATOR, not a phone test' if emulator else 'PHYSICAL PHONE'}: {sh('getprop ro.product.model')}, "
-          f"Android {sh('getprop ro.build.version.release')}, Chrome {chrome[1] if chrome else '?'}", flush=True)
+    print(
+        f"{'EMULATOR, not a phone test' if emulator else 'PHYSICAL PHONE'}: {sh('getprop ro.product.model')}, "
+        f"Android {sh('getprop ro.build.version.release')}, Chrome {chrome[1] if chrome else '?'}",
+        flush=True,
+    )
     try:
         with sync_playwright() as p:
             run(p, a.url, emulator)
     finally:
-        sh(f"rm -rf {PHOTOS}; content call --uri content://media --method scan_volume --arg external_primary")
+        sh(
+            f"rm -rf {PHOTOS}; content call --uri content://media --method scan_volume --arg external_primary"
+        )
         adb("forward", "--remove", "tcp:9333")
-    print("Left for a person: whether the camera photo looks right (9), opening the saved files in the Files app (14), 15, 16 and 17.")
+    print(
+        "Left for a person: whether the camera photo looks right (9), opening the saved files in the Files app (14), 15, 16 and 17."
+    )
     return sum(not ok for _, ok in results)
 
 
