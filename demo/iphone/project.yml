@@ -4,13 +4,15 @@ targets:
   DemoTouch:
     type: bundle.ui-testing
     platform: iOS
-    sources: [DemoTouch.swift]
+    sources: [DemoTouch.swift, { path: fixtures, optional: true }]
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.example.agvm-demo-touch
         GENERATE_INFOPLIST_FILE: YES
         SWIFT_VERSION: 5.0
+        COMPRESS_PNG_FILES: NO        # Xcode would turn them into a kind only Apple reads
+        STRIP_PNG_TEXT: NO
 schemes:
   DemoTouch:
     build: { targets: { DemoTouch: [test] } }
-    test: { targets: [DemoTouch] }
+    test: { targets: [DemoTouch], captureScreenshotsAutomatically: false }        # pickers show private files

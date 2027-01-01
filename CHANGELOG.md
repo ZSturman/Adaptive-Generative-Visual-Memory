@@ -7,7 +7,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
-## [0.3.0] - RELEASE_DATE
+## [0.3.0] - 2027-01-01
 
 More ways to forget, side by side, and a demo tested with real touches.
 
@@ -38,11 +38,19 @@ More ways to forget, side by side, and a demo tested with real touches.
 
 ### Fixed
 
+- Damaged or hostile memory files are refused at once with a clear message.
+  Before, a file of 2 KB could keep the renderer busy for hours, a packed one
+  could fill memory, and missing or unknown parts failed only when drawn.
 - The command line no longer shows false "divide by zero" and "overflow"
   warnings from some NumPy versions on newer Macs.
 - Demo: on an iPhone the strip moved only by its narrow handle. Now all of it
   can be dragged.
 - Demo: pictures turned blank when the browser dropped its graphics memory.
+
+### Known limits
+
+- The demo is tested on a physical iPhone and iPad. On Android only an emulator
+  was available, so a real Android phone is untested.
 
 Default results are the same as in 0.2.0a1. A test compares them with stored
 output of that version.

@@ -3,9 +3,11 @@
 from __future__ import annotations
 
 import gzip
+import io
 import json
 import math
 import os
+import zlib
 from typing import Any, Dict, Union
 
 from .memory import Memory, MemoryFormatError
@@ -13,6 +15,7 @@ from .memory import Memory, MemoryFormatError
 
 PathLike = Union[str, "os.PathLike[str]"]
 SUFFIXES = (".json", ".json.gz")
+MAX_BYTES = 256_000_000            # unpacked. Memories are a few megabytes at most
 
 
 def json_safe(value: Any) -> Any:
@@ -66,16 +69,35 @@ def save_memory(memory: Memory, path: PathLike, *, pretty: bool = True) -> str:
     return path
 
 
+def _check_parts(memory: Memory) -> None:
+    """Raise if a part is unknown, incomplete or not a number, by drawing everything very small."""
+    from .render import render_memory
+
+    for nid, node in memory.nodes.items():
+        try:
+            json.dumps([node.params, node.frame_transform], allow_nan=False)
+        except ValueError as exc:
+            raise MemoryFormatError(f"node {nid!r} has a value that is not a finite number") from exc
+    try:
+        render_memory(memory, (2, 2))
+    except (ArithmeticError, AttributeError, LookupError, TypeError, ValueError) as exc:
+        raise MemoryFormatError(f"cannot be drawn ({exc!r})") from exc
+
+
 def load_memory(path: PathLike) -> Memory:
-    """Read a memory, raising ``MemoryFormatError`` if it is not one."""
+    """Read a memory, raising ``MemoryFormatError`` if it is not one or cannot be drawn."""
     path = os.fspath(path)
     with open(path, "rb") as fh:
         data = fh.read()
     try:
         if data[:2] == b"\x1f\x8b":
-            data = gzip.decompress(data)
-        return Memory.from_dict(json.loads(data.decode("utf-8")))
+            data = gzip.GzipFile(fileobj=io.BytesIO(data)).read(MAX_BYTES + 1)
+        if len(data) > MAX_BYTES:
+            raise MemoryFormatError(f"larger than {MAX_BYTES // 1_000_000} MB unpacked")
+        memory = Memory.from_dict(json.loads(data.decode("utf-8")))
+        _check_parts(memory)
+        return memory
     except MemoryFormatError as exc:
         raise MemoryFormatError(f"{path}: {exc}") from exc
-    except (ValueError, OSError, EOFError) as exc:
+    except (ValueError, OSError, EOFError, RecursionError, zlib.error) as exc:
         raise MemoryFormatError(f"{path}: not valid JSON ({exc})") from exc

@@ -22,6 +22,11 @@ SUPPORTED_VERSIONS = (1, 2, 3, 4)
 # unchanged and are written back as v3.
 
 
+# A tiny file can describe endless work, because parts may be shared and nested.
+# No real memory comes near these limits.
+MAX_DRAWS, MAX_DEPTH = 100_000, 100
+
+
 class MemoryFormatError(ValueError):
     """The data is not a usable memory."""
 
@@ -207,10 +212,10 @@ class Memory:
         return m
 
     def check_graph(self) -> None:
-        """Raise if the render graph is dangling or cyclic."""
+        """Raise if the render graph is dangling, cyclic, or far too much to draw."""
         if self.root_id not in self.nodes:
             raise MemoryFormatError(f"root node {self.root_id!r} does not exist")
-        done: set = set()
+        done: Dict[str, tuple] = {}         # id -> (parts drawn, levels), shared parts counted each time
         stack = [(self.root_id, iter(self.nodes[self.root_id].children))]
         path = {self.root_id}
         while stack:
@@ -227,4 +232,10 @@ class Memory:
             else:
                 stack.pop()
                 path.discard(nid)
-                done.add(nid)
+                kids_done = [done[c] for c in self.nodes[nid].children]
+                draws = 1 + sum(n for n, _ in kids_done)
+                depth = 1 + max((d for _, d in kids_done), default=0)
+                done[nid] = (draws, depth)
+                if draws > MAX_DRAWS or depth > MAX_DEPTH:
+                    raise MemoryFormatError(
+                        f"too much to draw (limits: {MAX_DRAWS} parts, {MAX_DEPTH} levels)")
