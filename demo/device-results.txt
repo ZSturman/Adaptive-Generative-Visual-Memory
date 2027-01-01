@@ -1,0 +1,134 @@
+Output of the device scripts, 1 January 2027. Lines are copied as printed; nothing but the test results.
+
+== PHYSICAL iPhone 16 Pro Max, iOS 27.3.1, Safari, released page (commit 7bce9e2) ==
+RESULT PASS step 1: picture shown 2.2 s after the address was sent, including the test's own delays
+RESULT PASS step 1: no sideways scrolling, picture ends at 420 of 440
+RESULT PASS step 2: dragged slowly: 0% to 54%, picture followed, page moved 0.0
+RESULT PASS step 2: dragged fast: 54% to 21%, picture followed, page moved 0.0
+RESULT PASS step 3: played to 50%, stopped by a drag at 42%
+RESULT PASS step 4: All four together loaded in 1.3 s
+RESULT PASS step 4: Fade, then remove loaded in 1.3 s
+RESULT PASS step 4: Lose color, then remove loaded in 1.2 s
+RESULT PASS step 4: Lose focus loaded in 1.2 s
+RESULT PASS step 4: Simplify, then remove loaded in 1.2 s
+RESULT PASS step 4: Soften, then remove loaded in 1.2 s
+RESULT PASS step 4: Remove shapes loaded in 1.2 s
+RESULT PASS step 5: dB values [22.4, 22.4], pictures differ
+RESULT PASS step 6: page not zoomed after using the controls
+RESULT PASS step 2: finger down at 2% of the strip, dragged to 65%: moved 4 of 4, ends at [67, 67, 67, 67]
+RESULT PASS step 2: finger down at 8% of the strip, dragged to 65%: moved 4 of 4, ends at [67, 67, 67, 67]
+RESULT PASS step 2: finger down at 30% of the strip, dragged to 65%: moved 4 of 4, ends at [67, 67, 67, 67]
+RESULT PASS step 2: finger down at 50% of the strip, dragged to 65%: moved 4 of 4, ends at [67, 67, 67, 67]
+RESULT PASS step 2: finger down at 90% of the strip, dragged to 65%: moved 4 of 4, ends at [67, 67, 67, 67]
+RESULT PASS step 2: a tap at 30% of the strip goes to 29%
+RESULT PASS step 2: an upward swipe that starts on the strip scrolls the page by 327 and leaves the strength at 29%
+RESULT PASS step 10: 12 MP JPEG from Files: Drag the strip to forget., 10 s, shown as 480 × 640, upright true
+RESULT PASS step 10: 48 MP HEIC from Files: Drag the strip to forget., 10 s, shown as 480 × 640, upright true
+RESULT PASS step 10: PNG from Files: Drag the strip to forget., 10 s, shown as 480 × 640, upright true
+RESULT PASS step 10: 12 MP HEIC from Files: Drag the strip to forget., 10 s, shown as 480 × 640, upright true
+RESULT PASS step 14: Save picture of the last picture
+RESULT PASS step 14: Save memory (JSON) of the last picture
+RESULT tilt x 0.16 y -0.98 z -0.35 (upright is y -1, flat is z -1), interface tall
+RESULT PASS step 9: camera photo: Drag the strip to forget., 11 s, shown as 480 × 640
+RESULT PASS step 14: agvm-f-memory chosen again from Files: good, 202539 bytes
+RESULT PASS step 14: agvm-f[.]json chosen again from Files: good, 29708 bytes
+RESULT PASS step 7: tap: One rectangle selected. Edit its numbers and apply.
+RESULT PASS step 7: area: 94 parts selected., page moved 0.0
+RESULT PASS step 6: no zoom when typing
+RESULT PASS step 8: Labeled 94 parts “test label”. Drag the strip to see how long they last. (9 s, first use)
+RESULT PASS step 10: 12 MP photo on the same page in 8 s, shown as 480 × 640
+RESULT PASS step 10: 12 MP HEIC from the photo library: Drag the strip to forget., 13 s, shown as 480 × 640, upright true
+(Steps 11 to 13 stopped here because the test tool timed out. Repeated at once, same page:)
+RESULT PASS step 7: tap: One rectangle selected. Edit its numbers and apply.
+RESULT PASS step 7: area: 94 parts selected., page moved 0.0
+RESULT PASS step 6: no zoom when typing
+RESULT PASS step 8: Labeled 94 parts “test label”. Drag the strip to see how long they last. (10 s, first use)
+RESULT PASS step 10: 12 MP photo on the same page in 8 s, shown as 480 × 640
+RESULT PASS step 11: Fade, then remove on that photo in 4.2 s
+RESULT PASS step 11: Simplify, then remove on that photo in 4.2 s
+RESULT PASS step 11: Lose focus on that photo in 3.1 s
+RESULT PASS step 12: turned and back, still at 50%
+RESULT PASS step 13: after a minute in the background: 50% was 50%, after a drag 79%
+
+== PHYSICAL iPad Pro 12.9-inch (5th generation), iPadOS 27.3.1, Safari, page of commit ab68f5c ==
+RESULT PASS step 1: picture shown 2.5 s after the address was sent, including the test's own delays
+RESULT PASS step 1: no sideways scrolling, picture ends at 1116 of 1192
+RESULT PASS step 2: dragged slowly: 0% to 54%, picture followed, page moved 0.0
+RESULT PASS step 2: dragged fast: 54% to 21%, picture followed, page moved 0.0
+RESULT PASS step 3: played to 50%, stopped by a drag at 42%
+RESULT PASS step 4: All four together loaded in 1.3 s
+RESULT PASS step 4: Fade, then remove loaded in 1.3 s
+RESULT PASS step 4: Lose color, then remove loaded in 1.3 s
+RESULT PASS step 4: Lose focus loaded in 1.3 s
+RESULT PASS step 4: Simplify, then remove loaded in 1.3 s
+RESULT PASS step 4: Soften, then remove loaded in 1.3 s
+RESULT PASS step 4: Remove shapes loaded in 1.3 s
+RESULT PASS step 5: dB values [22.4, 22.4], pictures differ
+RESULT PASS step 6: page not zoomed after using the controls
+RESULT PASS step 2: finger down at 2% of the strip, dragged to 65%: moved 4 of 4, ends at [67, 67, 67, 67]
+RESULT PASS step 2: finger down at 8% of the strip, dragged to 65%: moved 4 of 4, ends at [67, 67, 67, 67]
+RESULT PASS step 2: finger down at 30% of the strip, dragged to 65%: moved 4 of 4, ends at [67, 67, 67, 67]
+RESULT PASS step 2: finger down at 50% of the strip, dragged to 65%: moved 4 of 4, ends at [67, 67, 67, 67]
+RESULT PASS step 2: finger down at 90% of the strip, dragged to 65%: moved 4 of 4, ends at [67, 67, 67, 67]
+RESULT PASS step 2: a tap at 30% of the strip goes to 29%
+RESULT PASS step 2: an upward swipe that starts on the strip scrolls the page by 340 and leaves the strength at 29%
+RESULT PASS step 10: 12 MP JPEG from Files: Drag the strip to forget., 16 s, shown as 480 × 640, upright true
+RESULT PASS step 10: 48 MP HEIC from Files: Drag the strip to forget., 13 s, shown as 480 × 640, upright true
+RESULT PASS step 10: PNG from Files: Drag the strip to forget., 12 s, shown as 480 × 640, upright true
+RESULT PASS step 10: 12 MP HEIC from Files: Drag the strip to forget., 14 s, shown as 480 × 640, upright true
+RESULT PASS step 14: Save picture of the uploaded PNG
+RESULT PASS step 14: Save memory (JSON) of the uploaded PNG
+RESULT PASS step 7: tap: One rectangle selected. Edit its numbers and apply.
+RESULT PASS step 7: area: 94 parts selected., page moved 0.0
+RESULT PASS step 6: no zoom when typing
+RESULT PASS step 8: Labeled 94 parts “test label”. Drag the strip to see how long they last. (10 s, first use)
+RESULT PASS step 10: 12 MP photo on the same page in 10 s, shown as 480 × 640
+RESULT PASS step 11: Fade, then remove on that photo in 4.2 s
+RESULT PASS step 11: Simplify, then remove on that photo in 4.2 s
+RESULT PASS step 11: Lose focus on that photo in 4.2 s
+RESULT PASS step 12: turned and back, still at 50%
+RESULT PASS step 13: after a minute in the background: 50% was 50%, after a drag 79%
+RESULT PASS step 9: camera photo: Drag the strip to forget., 12 s, shown as 480 × 640
+RESULT PASS step 10: 12 MP HEIC from the photo library: Drag the strip to forget., 15 s, shown as 480 × 640, upright true
+RESULT PASS step 14: agvm-f-memory chosen again from Files: good, 202539 bytes
+RESULT PASS step 14: agvm-f[.]json chosen again from Files: good, 29708 bytes
+(Camera, library and file return needed a second run, after mistakes in the test script were corrected.)
+
+== EMULATOR, not a phone: Android 16, Chrome 133, released page ==
+PASS  step 1: a picture after 1.4 s
+PASS  step 1: no sideways scrolling
+PASS  step 2: dragged slowly from 2% to 60% of the strip: strength 15 of 24
+PASS  step 2: dragged slowly from 30% to 60% of the strip: strength 15 of 24
+PASS  step 2: dragged slowly from 90% to 60% of the strip: strength 15 of 24
+PASS  step 2: dragged fast from 2% to 60% of the strip: strength 15 of 24
+PASS  step 2: dragged fast from 30% to 60% of the strip: strength 15 of 24
+PASS  step 2: dragged fast from 90% to 60% of the strip: strength 15 of 24
+PASS  step 3: plays, and stops at 7 when dragged
+PASS  step 4: soften loaded in 0.0 s
+PASS  step 4: fade loaded in 0.0 s
+PASS  step 4: desaturate loaded in 0.0 s
+PASS  step 4: simplify loaded in 1.5 s
+PASS  step 4: progressive loaded in 0.0 s
+PASS  step 4: defocus loaded in 0.0 s
+PASS  step 4: remove loaded in 0.0 s
+PASS  step 5: dB values [18.1, 18.0], pictures differ
+PASS  step 7: One rectangle selected. Edit its numbers and apply.
+PASS  step 7: 93 parts selected.
+PASS  step 6: the page does not zoom when typing
+PASS  step 8: Labeled 93 parts “Testlabel”. Drag the strip to see how long they last. (12 s, first use)
+PASS  step 10: 12 MP JPEG in 7 s, upright as 480 × 640
+PASS  step 9: camera photo in 10 s, shown as 480 × 640
+PASS  step 11: fade on the photo in 4 s
+PASS  step 11: simplify on the photo in 4 s
+PASS  step 11: defocus on the photo in 3 s
+PASS  step 12: turned and back, nothing cut off, strength kept
+PASS  step 13: still works after a minute away
+PASS  step 14: agvm-check-memory.png is in Downloads and valid: picture (480, 640)
+PASS  step 14: agvm-check.json is in Downloads and valid: memory with 160 nodes
+
+== Desktop and emulated browsers, check.py on the released page ==
+ok    chrome   159.0.8154.113   first label 8 s, upload 6 s, another way 2 s at most; hosts ['cdn.jsdelivr.net', 'zsturman.github.io']
+ok    firefox  162.0.1          first label 7 s, upload 6 s, another way 2 s at most; hosts ['cdn.jsdelivr.net', 'zsturman.github.io']
+ok    webkit   27.2             first label 6 s, upload 5 s, another way 2 s at most; hosts ['cdn.jsdelivr.net', 'zsturman.github.io']
+ok    iphone   27.2             first label 6 s, upload 6 s, another way 2 s at most; hosts ['cdn.jsdelivr.net', 'zsturman.github.io']
+ok    android  159.0.8154.113   first label 7 s, upload 6 s, another way 2 s at most; hosts ['cdn.jsdelivr.net', 'zsturman.github.io']

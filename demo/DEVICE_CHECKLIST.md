@@ -1,6 +1,6 @@
 # Checklist: testing the demo on real devices
 
-**Status on 1 January 2027, page of commit ab68f5c:**
+**Status on 1 January 2027, version 0.3.0.** The full output is in [`device-results.txt`](device-results.txt).
 
 | Device | Kind | Result |
 |---|---|---|
@@ -39,7 +39,7 @@ Marks are for physical devices only.
 
 | # | Do this | Expect | iPhone | iPad | Android |
 |---|---|---|---|---|---|
-| 1 | Open the page | A picture within 5 seconds. No sideways scrolling | ✓ 1.3 s | ✓ 2.5 s | |
+| 1 | Open the page | A picture within 5 seconds. No sideways scrolling | ✓ 2.2 s | ✓ 2.5 s | |
 | 2 | Drag the strip slowly, then fast, also from its middle | The picture follows. The page does not scroll along | ✓ 20 of 20 drags from 5 places | ✓ 20 of 20 | |
 | 3 | Press **Play**, then drag | It plays, and stops when you drag | ✓ | ✓ | |
 | 4 | Choose each of the 7 ways on the right | Each loads. The old picture stays until then | ✓ 1.3 s at most | ✓ 1.3 s | |
@@ -47,7 +47,7 @@ Marks are for physical devices only.
 | 6 | Tap a control | The page does not zoom in by itself | ✓ | ✓ | |
 | 7 | Tap a shape. Then use **Select an area** and drag | The shapes light up, and their number appears | ✓ | ✓ | |
 | 8 | Name them and press **Add label** | A status line, then a new label. First use loads about 10 MB | ✓ 9 s | ✓ 10 s | |
-| 9 | **Choose a picture**, take one with the camera (on Android: **Take a photo**) | It appears the way the camera showed it | ✓ 7 to 13 s | ✓ 12 s | |
+| 9 | **Choose a picture**, take one with the camera (on Android: **Take a photo**) | It appears the way the camera showed it | ✓ 11 s, upright | ✓ 12 s | |
 | 10 | Choose a large photo (12 MP or more; on an iPhone also one in the default HEIC format) | It works, upright, and the page does not reload by itself | ✓ see below | ✓ see below | |
 | 11 | With your own photo, try three other ways | Each appears in under 30 seconds | ✓ 4 s | ✓ 4 s | |
 | 12 | Turn the device sideways and back | Nothing is cut off, and the state is kept | ✓ | ✓ | |
@@ -69,7 +69,7 @@ Marks are for physical devices only.
 | PNG, 1 MP, from Files | ✓ 11 s | ✓ 12 s |
 | HEIC, 12 MP, from the photo library | ✓ 13 s | ✓ 15 s |
 
-**What was tested when.** On the iPhone, steps 7, 8, 11, 12 and 13 passed on the page of commit d8dc2c7. After that only the strip, the Android camera button and how pictures are kept in memory changed. On the iPad everything ran on ab68f5c.
+**What was tested when.** Everything on the iPhone was repeated on the released page. The iPad ran on commit ab68f5c, the same page with the Python package just before 0.3.0. It was locked when the release was out, so it was not repeated.
 
 **Memory.** After several photos one demo tab had used up to 0.9 GB on the iPhone. With many such tabs left open, iOS closed some in the background. One tab at a time was fine.
 
