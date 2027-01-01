@@ -16,29 +16,21 @@ TestPyPI is not set up. A rehearsal there would need a publisher at <https://tes
 pip install agvm==0.2.0a1
 ```
 
-## Before releasing 0.3.0
+## 0.3.0
 
-Needed:
+Released on 1 January 2027. Checked before the release:
 
-- [x] 0.2.0a1 is on PyPI and installs, so that 0.3.0 is an update and not a first attempt.
-- [ ] CI is green on `main`, including the oldest supported versions.
-- [ ] The required steps of the [phone checklist](../demo/DEVICE_CHECKLIST.md) pass on one iPhone and one Android phone.
-- [ ] Default results still match the 0.2.0a1 baseline (`tests/test_baseline.py`).
-- [ ] New styles are still marked experimental everywhere, and the version number and changelog are final.
+- Tests on Python 3.10 to 3.13, the oldest supported versions, Windows and macOS.
+- Default results still match the 0.2.0a1 baseline (`tests/test_baseline.py`).
+- The required steps of the [device checklist](../demo/DEVICE_CHECKLIST.md) on a physical iPhone and iPad.
+- **Not checked: a physical Android phone.** The demo passes on an emulator only. The maintainer decided that this does not hold back the Python package.
 
-On the day, in one commit:
-
-- [ ] `__version__ = "0.3.0"` in `agvm/__init__.py`
-- [ ] `CHANGELOG.md`: *Unreleased* becomes *0.3.0* with the date, and the links at the end follow
-- [ ] `README.md`: drop "These are in the development version, so install from GitHub to try them", and "0.2.0a1, an alpha" next to the install command
-- [ ] Merge, wait for CI, then tag that commit `v0.3.0`. The tag publishes
-
-**The study is not needed** for a release that keeps `remove` as the default. It is needed for any claim about people, and for changing the default.
+The study with people is not needed while `remove` stays the default. It is needed for any claim about people, and for changing the default.
 
 ## Worth doing next
 
+- **Run `python demo/android.py` on a real Android phone**, and enter the result in the checklist.
 - **Run the study with people.** [`study/`](../study/README.md) has everything. Start with the [checklist](../study/CHECKLIST.md). `defocus` stays experimental unless the result meets the [rule written beforehand](EVALUATION.md#when-would-defocus-become-the-default).
-- **Try the demo on real phones** with this [checklist](../demo/DEVICE_CHECKLIST.md).
 - **Close the rest of the gap to blur.** Softening shapes one by one [did not help](DEGRADATION.md). `defocus` halved the gap. Choosing the order by what viewers recognize, not by pixel error, has not been tried.
 - **Find subjects automatically**, as an optional extra. Labels protect parts but do not yet help recognition.
 - **SVG export**, so memories open in drawing tools.

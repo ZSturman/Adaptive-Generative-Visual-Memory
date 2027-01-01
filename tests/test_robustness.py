@@ -1,5 +1,6 @@
 """Inputs, files and failure modes that broke 0.1."""
 
+import gzip
 import json
 import math
 import subprocess
@@ -143,6 +144,49 @@ def test_broken_files_give_one_clear_error(tmp_path, text):
     p.write_text(text)
     with pytest.raises(MemoryFormatError, match="bad.json"):
         load_memory(p)
+
+
+GRAY = {"type": "constant_color", "params": {"rgb": [0.5, 0.5, 0.5]}}
+
+
+def _nested(levels, times):
+    nodes = {f"n{i}": {"type": "composition", "children": [f"n{i + 1}"] * times} for i in range(levels)}
+    return {**nodes, f"n{levels}": GRAY}
+
+
+@pytest.mark.parametrize("nodes, words", [
+    (_nested(24, 2), "too much to draw"),          # under 2 KB, but 16 million draws
+    (_nested(5000, 1), "too much to draw"),
+    ({"n0": {"type": "teapot"}}, "teapot"),
+    ({"n0": {"type": "ellipse"}}, "cannot be drawn"),
+    ({"n0": {"type": "constant_color", "params": {"rgb": [math.nan, 0, 0]}}}, "finite"),
+    ({"n0": {"type": "constant_color", "params": {"rgb": [1, 0]}}}, "cannot be drawn"),
+], ids=["doubling", "deep", "unknown", "incomplete", "nan", "short color"])
+def test_files_that_cannot_be_drawn_are_refused_at_once(tmp_path, nodes, words):
+    p = tmp_path / "bad.json"
+    p.write_text(json.dumps({"schema_version": 3, "root_id": "n0", "nodes": nodes}))
+    with pytest.raises(MemoryFormatError, match=words):
+        load_memory(p)
+
+
+def test_packed_files_are_limited_and_checked(tmp_path, monkeypatch):
+    p = tmp_path / "bad.json.gz"
+    monkeypatch.setattr("agvm.io.MAX_BYTES", 1000)
+    p.write_bytes(gzip.compress(b" " * 5000))
+    with pytest.raises(MemoryFormatError, match="unpacked"):
+        load_memory(p)
+    p.write_bytes(gzip.compress(b"{}" * 400)[:12] + b"\xff" * 40)
+    with pytest.raises(MemoryFormatError, match="bad.json.gz"):
+        load_memory(p)
+
+
+def test_a_huge_stated_size_is_not_used_without_asking(tmp_path, capsys):
+    p = tmp_path / "m.json"
+    metrics = {"source_size": [60000, 60000]}
+    p.write_text(json.dumps({"root_id": "n0", "nodes": {"n0": GRAY}, "metrics": metrics}))
+    out = str(tmp_path / "o.png")
+    assert main(["render", str(p), "-o", out]) and "--size" in capsys.readouterr().err
+    assert not main(["render", str(p), "-o", out, "--size", "20x10"])
 
 
 def test_failed_save_leaves_the_old_file(tmp_path, monkeypatch):

@@ -37,12 +37,13 @@ python demo/build.py && python demo/check.py
 ```bash
 python demo/android.py                      # Android phone on USB, unlocked, USB debugging on
 
-cd demo/iphone && xcodegen                  # iPhone on USB, unlocked; needs Xcode and XcodeGen
+python demo/iphone/fixtures.py              # made pictures for the iPhone and iPad test
+cd demo/iphone && xcodegen                  # device on USB, unlocked; needs Xcode and XcodeGen
 xcodebuild test -project DemoTouch.xcodeproj -scheme DemoTouch -destination id=DEVICE \
   -derivedDataPath build DEVELOPMENT_TEAM=YOUR_TEAM | grep RESULT
 ```
 
-The iPhone test picks the newest photo in the library, which stays in the browser, and leaves two small files in Downloads.
+The iPhone and iPad test brings its own pictures, takes one camera photo that is not kept, and deletes the files it saves except two small ones named “Astronaut”. `fixtures.py FILE` then opens the files that came back from the device with `agvm`. Do not publish the result bundle: the lists of files and photos in it are private.
 
 ## Hosting
 

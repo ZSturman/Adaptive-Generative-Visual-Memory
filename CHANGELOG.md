@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.3.0] - 2027-01-01
+
+More ways to forget, side by side, and a demo tested with real touches.
+
 ### Added
 
 - **Experimental styles of forgetting**: `soften`, `fade`, `desaturate`,
@@ -19,6 +23,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   Gradual styles did not beat removal, `defocus` did, and plain blur beat both
   (`docs/DEGRADATION.md`).
 - A study with people, ready to run (`study/`).
+- A getting started guide for every kind of device, and tests on Windows and
+  macOS.
+- Demo: a camera button on Android, whose photo picker has none.
+- Scripts that do the phone checklist with real touches (`demo/iphone`,
+  `demo/android.py`).
 
 ### Changed
 
@@ -29,8 +38,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- Damaged or hostile memory files are refused at once with a clear message.
+  Before, a file of 2 KB could keep the renderer busy for hours, a packed one
+  could fill memory, and missing or unknown parts failed only when drawn.
 - The command line no longer shows false "divide by zero" and "overflow"
   warnings from some NumPy versions on newer Macs.
+- Demo: on an iPhone the strip moved only by its narrow handle. Now all of it
+  can be dragged.
+- Demo: pictures turned blank when the browser dropped its graphics memory.
+
+### Known limits
+
+- The demo is tested on a physical iPhone and iPad. On Android only an emulator
+  was available, so a real Android phone is untested.
 
 Default results are the same as in 0.2.0a1. A test compares them with stored
 output of that version.
@@ -115,6 +135,7 @@ Initial public release.
   memory schema v2, primitives table, CLI reference, and per-phase
   changelogs.
 
-[Unreleased]: https://github.com/ZSturman/Adaptive-Generative-Visual-Memory/compare/v0.2.0a1...HEAD
+[Unreleased]: https://github.com/ZSturman/Adaptive-Generative-Visual-Memory/compare/v0.3.0...HEAD
+[0.3.0]: https://github.com/ZSturman/Adaptive-Generative-Visual-Memory/compare/v0.2.0a1...v0.3.0
 [0.2.0a1]: https://github.com/ZSturman/Adaptive-Generative-Visual-Memory/compare/v0.1.0...v0.2.0a1
 [0.1.0]: https://github.com/ZSturman/Adaptive-Generative-Visual-Memory/releases/tag/v0.1.0

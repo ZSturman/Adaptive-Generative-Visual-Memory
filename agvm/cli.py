@@ -84,8 +84,10 @@ def _default_memory_path(image_path: str) -> str:
 
 
 def _native_size(mem: Memory) -> Tuple[int, int]:
-    w, h = mem.metrics.get("source_size") or (256, 256)
-    return int(w), int(h)
+    w, h = map(int, mem.metrics.get("source_size") or (256, 256))
+    if min(w, h) < 1 or w * h > 50_000_000:
+        raise ValueError(f"the memory asks for {w}x{h} pixels; choose a size with --size")
+    return w, h
 
 
 def _db(value: Optional[float]) -> str:
